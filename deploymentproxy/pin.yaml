@@ -3,15 +3,16 @@
 # commit and image here, runs deploymentproxy/fetch.sh and regenerates the render fixture. Not by hand.
 repository: tacplus-dev/deploymentproxy
 line: "0.2"
-tag: v0.2.2
-commit: 8af5ac9f4f7c5c73af5111ec56d84f32422ae8d9
-image: ghcr.io/tacplus-dev/deploymentproxy:0.2.2@sha256:93424cb0de68e32dc9e472dce6f9a4e5db827285b44bb117ce644e90f8d4ea75
+tag: v0.2.3
+commit: c7860227ed6a3fc8431052d42d1073dab3c3656d
+image: ghcr.io/tacplus-dev/deploymentproxy:0.2.3@sha256:863553f649b76991fcbec59a102ef6d8430d307f3f11b87952b5fff58afba17c
 # The release's manifests, applied in this order (render.sh). config/deployment-namespace is applied once per
 # deployment, in tac-<deployment>.
 files:
   - config/manager/namespace.yaml
   - config/crd/tenantnamespaces.yaml
   - config/rbac/service_account.yaml
+  - config/rbac/tenant_reader_cluster_role.yaml
   - config/rbac/cluster_role.yaml
   - config/rbac/cluster_role_binding.yaml
   - config/manager/configmap.yaml

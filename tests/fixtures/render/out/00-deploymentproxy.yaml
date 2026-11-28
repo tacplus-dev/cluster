@@ -95,6 +95,22 @@ metadata:
   name: deploymentproxy
   namespace: deploymentproxy
 ---
+# What a deployment's readers (the ConfigMap's readers.deployments: its deploy account) may do in each of its
+# tenant namespaces, where deploymentproxy binds it (RoleBinding deploymentproxy-deploy-reader): read its pods,
+# their logs and events, for its post-deploy checks. Nothing else: no secrets, no configmaps, no exec, no writes.
+# Not aggregated into admin, edit or view.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: deploymentproxy-tenant-reader
+rules:
+  - apiGroups: [""]
+    resources: [pods, pods/log, events]
+    verbs: [get, list, watch]
+  - apiGroups: [events.k8s.io]
+    resources: [events]
+    verbs: [get, list, watch]
+---
 # deploymentproxy's only rights, and nothing else. RBAC cannot scope by label, so the grants on namespaces and on
 # the objects inside them are cluster-wide; deploymentproxy itself touches only namespaces carrying its owner label.
 # Nothing here grants creating TenantNamespace objects: that is a Role in each deployment namespace
@@ -117,11 +133,12 @@ rules:
   - apiGroups: [""]
     resources: [resourcequotas]
     verbs: [get, list, watch, create, update, patch, delete]
-  # The one ClusterRole it binds, in a tenant namespace, to the deployment's operator.
+  # The only ClusterRoles it binds, in a tenant namespace: admin to the deployment's operator, and
+  # deploymentproxy-tenant-reader (tenant_reader_cluster_role.yaml) to the deployment's configured readers.
   - apiGroups: [rbac.authorization.k8s.io]
     resources: [clusterroles]
     verbs: [bind]
-    resourceNames: [admin]
+    resourceNames: [admin, deploymentproxy-tenant-reader]
   - apiGroups: [deploymentproxy.tacplus.dev]
     resources: [tenantnamespaces]
     verbs: [get, list, watch]
@@ -146,6 +163,9 @@ subjects:
 # sharedTids: no effect since #14 (deploymentproxy keeps no NetworkPolicies); still accepted, so it may stay.
 # quota.default: every tenant namespace's ResourceQuota; quota.deployments.<name>: merged over it for that
 # deployment. services.loadbalancers and services.nodeports are always 0, whatever is set here.
+# readers.deployments.<name>: subjects (kind User or Group, and name: the deployment's deploy account) bound to
+# ClusterRole deploymentproxy-tenant-reader (read pods, pods/log and events) in each of that deployment's tenant
+# namespaces, by RoleBinding deploymentproxy-deploy-reader; a deployment with none gets no binding.
 # Read on every reconcile; a change reaches existing namespaces within the resync period (10 minutes).
 apiVersion: v1
 kind: ConfigMap
@@ -167,6 +187,14 @@ data:
         beta-2:
           pods: "20"
           requests.cpu: "2"
+    readers:
+      deployments:
+        alpha:
+          - kind: User
+            name: alpha-deploy@example-project.iam.gserviceaccount.com
+        beta-2:
+          - kind: User
+            name: beta-deploy@example-project.iam.gserviceaccount.com
 ---
 # One per cluster, deployed by the top pipeline. No listener: no Service, no probes, no metrics port.
 apiVersion: apps/v1
@@ -204,7 +232,7 @@ spec:
         runAsGroup: 65532
       containers:
         - name: deploymentproxy
-          image: ghcr.io/tacplus-dev/deploymentproxy:0.2.2@sha256:93424cb0de68e32dc9e472dce6f9a4e5db827285b44bb117ce644e90f8d4ea75
+          image: ghcr.io/tacplus-dev/deploymentproxy:0.2.3@sha256:863553f649b76991fcbec59a102ef6d8430d307f3f11b87952b5fff58afba17c
           args: [--config=/etc/deploymentproxy/config.yaml]
           securityContext:
             allowPrivilegeEscalation: false
