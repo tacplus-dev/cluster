@@ -30,7 +30,9 @@ reserved:
 #
 #   looper       the looper pool (tacplus-dev/cloud#95; tacplus-dev/roadmap decisions/cluster-node-pools-2026-11-03.md,
 #                addendum 2026-11-22): tacplus-dev/cloud's stacks/dev, cluster.looper (c4a-standard-2, on demand,
-#                autoscaling 0 to max_nodes, label looper=true, taint looper=true:NoSchedule); a larger max_nodes is
+#                autoscaling 0 to max_nodes, label looper=true, taint looper=true:NoSchedule; since tacplus-dev/cloud#129,
+#                #72, over the zones of us-central1 that offer its machine type, location policy ANY, so a stockout in
+#                one zone makes the node in another: max_nodes is the pool's total over them); a larger max_nodes is
 #                Jody's yes there first, then here. Its allocatable is a c4a-standard-2's, as above; daemonsets what
 #                each node runs before any job (GKE's kube-system DaemonSets: logging, metrics, the CSI driver,
 #                Dataplane V2, the metadata server), an estimate, unmeasured: the normal pool's whole reserve per node

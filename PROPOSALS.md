@@ -388,6 +388,14 @@ the looper then marks it `promoted` or `declined` here with the date.
   from `kubectl describe nodes` with `ci` gone. Open for Jody: the teardown's form, whether our runner images (#21)
   stay, the soak, the target machine type (and the zonal cluster), and keeping `ci/rollback.sh`. Moots the
   runner-sizing entries above (#25, #36, #41, #42, #46, #49, #51, #53). Links: #74, tacplus-dev/cloud#130.
+- **A pooled runner's largest job pod, checked against one node** (2026-11-29, #72): `render.sh` counts a pool's
+  room as a sum over its nodes, and never checks that a runner's largest pod (its `*_overwrite_max_allowed` ceilings
+  plus its helper) fits on one node beside that node's daemonsets. `infra`'s, which overflows to the looper pool, is
+  1500m + 50m = 1550m and 4Gi + 64Mi, above the 1530m that `pool.yaml`'s `looper.daemonsets` estimate (400m) leaves on a
+  c4a-standard-2. The estimate is an upper bound, so this is unmeasured, not a known failure: a job raising its CPU to
+  the ceiling would pend on a looper node only if the daemonsets really ask more than 380m. A render check (refuse a
+  ceiling that does not fit a node of every pool its jobs may land on), with the looper daemonsets measured (the
+  entry above), would settle it. Links: #72, tacplus-dev/cloud#129, #47, #68.
 
 ## Promoted / declined
 - **The looper pool out of control's capacity, toleration and policy** (2026-11-26, #64; tacplus-dev/cloud#114 step
