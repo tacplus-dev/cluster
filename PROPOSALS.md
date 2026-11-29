@@ -398,6 +398,21 @@ the looper then marks it `promoted` or `declined` here with the date.
   entry above), would settle it. Links: #72, tacplus-dev/cloud#129, #47, #68.
 
 ## Promoted / declined
+- **The deployment cluster without CI** (2026-11-29, #74; step 6 of
+  `tacplus-dev/roadmap:decisions/looper-build-vms-2026-11-24.md`): once tacplus-dev/cloud#130's VM runners carry
+  every tag set and a cloud, a cluster, a build and a deploy pipeline have run green on them, the in-cluster
+  registrations are paused for a soak (cloud's `gitlab` stack). After that, one land here stops rendering
+  `20-ci.yaml` and removes `gitlab-runner/` (chart, `pin.yaml`, `pool.yaml`, `spot-pool.yaml`, `runners/*`),
+  `ci/runner-tokens.sh`, `ci/apply.sh`'s `ci` rollouts, `ci/policy.sh`'s `ci` half, their tests and fixture, and the
+  chart's Trivy entries. The CI image's pin moves into `build.lock`. A one-off protected `delete-ci` job (modelled on
+  #2) removes the namespace `ci`, its PriorityClasses and the `ci-pods` policy, since `apply` never deletes (#3).
+  cloud then deletes the spot and looper pools and the registrations, and the 3 nodes are sized from the
+  deployments' measured requests, which replaces #36's reserve entry. Why: a zonal pool's stockout (2026-11-29)
+  failed cloud's `security` job, every cloud apply and seatrials' deploy (#72), and the cluster's own pipeline runs
+  inside the cluster it applies (#37). The runner-sizing entries above (#25, #36, #41, #42, #46, #49, #51, #53)
+  become moot once it lands. Links: #74, tacplus-dev/cloud#130.
+  **Promoted** 2026-11-29: Jody (the ROADMAP links it, 8633468). Not built: blocked on tacplus-dev/cloud#130, and the
+  design's questions (teardown job, runner images, soak length, machine type, `ci/rollback.sh`) are open on #74.
 - **The looper pool out of control's capacity, toleration and policy** (2026-11-26, #64; tacplus-dev/cloud#114 step
   1): cloud deletes the `looper` pool, and `control`'s `concurrent` (17) still counts its 2 nodes, so the overflow would
   pend until `poll_timeout = 900` and fail. First, here: drop `pool.yaml`'s `looper:` block, `control.yaml`'s toleration,
