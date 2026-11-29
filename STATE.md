@@ -1,6 +1,6 @@
 # State: cluster
 
-Overwritten to stay current (loopers and agents). Last updated: 2026-11-28 by the looper (#68).
+Overwritten to stay current (loopers and agents). Last updated: 2026-11-29 by the looper (#72).
 
 - **Version / line:** unreleased (main); no tacplus floor (shell and yq, no tacplus build). CI image
   `ghcr.io/tacplus-dev/tacplus/build:2.6` (#12; tacplus' latest line); `build.lock` and `gitlab-runner/pin.yaml`'s
@@ -55,7 +55,7 @@ Overwritten to stay current (loopers and agents). Last updated: 2026-11-28 by th
   manager's jobs ran beside the new one's after an apply), per-runner requests, limits and ceilings; `control`'s `concurrent` the normal pool's room (#36: `concurrent: pool`,
   `gitlab-runner/pool.yaml`, 1390m beside `kick`'s 2, `build-light`'s 4 (#51) and `nightly`'s manager (#46)), plus
   the looper pool's at its max nodes (#47, back in #68 after #64 took it out: tacplus-dev/cloud 9a50d7e, on demand, 0 to
-  2, `pool.yaml`'s `looper` block, 2 x (1930m - 400m)), less the looper's managers' room (#53: `managers`, 4 x
+  2 in all over us-central1's zones with its c4a-standard-2, location policy ANY, since tacplus-dev/cloud#129 (#72: a one-zone stockout failed cloud's `security` job), `pool.yaml`'s `looper` block, 2 x (1930m - 400m)), less the looper's managers' room (#53: `managers`, 4 x
   250m/256Mi): 17 at 200m, CPU the bound, `poll_timeout = 900`; the policy admits the `looper` toleration on
   `control`'s and `infra`'s jobs alone, each only with a preferred affinity for the normal pool, and refuses any
   runner's `looper` selector, any workload's `looper` toleration and a workload tolerating every taint; its default CPU request a report's 150m
