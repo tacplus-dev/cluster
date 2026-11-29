@@ -376,6 +376,18 @@ the looper then marks it `promoted` or `declined` here with the date.
   stale-line issue every night, a repeat of #62. Either the line cites landed work by its commits (cloud 94a505d,
   a7871d3) and keeps issue numbers for what it waits on, a rule for STATE.md's writers, or the looper's check reads
   only the issues the line waits on (say, those not marked `applied`/`landed`). Links: #62, tacplus-dev/looper#132.
+- **The deployment cluster without CI** (2026-11-29, #74): Jody's `decisions/looper-build-vms-2026-11-24.md`
+  (point 8, step 6) leaves `dev` holding deployments only, yet every GitLab job is still a pod there through
+  `out/20-ci.yaml`'s seven runners, and a stockout of the overflow pool on 2026-11-29 failed cloud's applies and
+  seatrials' deploy (#72). Once tacplus-dev/cloud#130's VM runners, with the same tags, run a cloud, a cluster, a
+  build and a deploy pipeline green: cloud pauses the in-cluster registrations (the switch, and the way back during a
+  soak); then one land here renders no `20-ci.yaml` and drops `gitlab-runner/`, `ci/runner-tokens.sh`, `ci`'s half of
+  the policy, its tests, fixture and Trivy entries (`pin.yaml`'s `job:` moving into `build.lock`), with a one-off
+  manual, protected `delete-ci` job for what `apply`, which never deletes (#3), leaves behind (the namespace, 5
+  PriorityClasses, the `ci-pods` admission policy); cloud deletes the spot and looper pools, and sizes the 3 nodes
+  from `kubectl describe nodes` with `ci` gone. Open for Jody: the teardown's form, whether our runner images (#21)
+  stay, the soak, the target machine type (and the zonal cluster), and keeping `ci/rollback.sh`. Moots the
+  runner-sizing entries above (#25, #36, #41, #42, #46, #49, #51, #53). Links: #74, tacplus-dev/cloud#130.
 
 ## Promoted / declined
 - **The looper pool out of control's capacity, toleration and policy** (2026-11-26, #64; tacplus-dev/cloud#114 step
