@@ -67,3 +67,4 @@ Append-only: add entries at the end, never edit or remove one (CI enforces it). 
 - 2026-11-28 looper issue Pinned images behind their lines: relock (build.lock: ghcr.io/tacplus-dev/tacplus/build:20261126-57a6521 → ghcr.io/tacplus-dev/tacplus/build:20261128-7319ce5, and 2 more) (#69)
 - 2026-11-28 looper issue deploymentproxy v0.2.3 and each deployment's deployAccount as its tenant-namespace reader (pods, logs, events), for fleet-seatrials#85 (#70)
 - 2026-11-29 looper issue Pinned images behind their lines: relock (build.lock: ghcr.io/tacplus-dev/tacplus/build:20261128-7319ce5 → ghcr.io/tacplus-dev/tacplus/build:20261128-336b3fa, and 2 more) (#71)
+- 2026-11-29 looper issue CI jobs fail when us-central1-a has no capacity: the runner pool scales up in one zone only (cloud's security job, 3× runner_system_failure on 11-29) (#72)
