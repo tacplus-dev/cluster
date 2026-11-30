@@ -23,6 +23,7 @@ Nothing built yet. The design is approved (tacplus-dev/roadmap#1, 2026-11-02).
 - Drop the looper pool from the control runner's capacity and tolerations, so cloud can delete it (#64; tacplus-dev/cloud#114). Hub, at Jody's request, 2026-11-26 (`tacplus-dev/roadmap:decisions/agentic-dev-flow-2026-11-25.md`; "dont wait on me unless you absolutely have to").
 - A nightly runner entry on the spot pool, with a PriorityClass between report builds and lands (#46). Hub, on its recommendation with Jody's standing agreement (tp-act-on-recommendations), 2026-11-26.
 - Deployments only: remove the in-cluster runners, the spot build pool and the looper pool once #130 of tacplus-dev/cloud runs every pipeline; size the 3 nodes for deployments (#74; step 6 of decisions/looper-build-vms-2026-11-24.md).
+- CI jobs fetch crates through tacplus-dev's crates.io proxy, falling back to crates.io (#83; tacplus-dev/cloud#136). Jody, 2026-11-30: "We use Google's native stuff for everything except for Rust. And for Rust, we just run our own."
 
 ## Later
 - A reconciler (GKE Config Sync or Argo CD) instead of a manual apply, if standing privilege becomes acceptable (roadmap#1, alternative ii).
