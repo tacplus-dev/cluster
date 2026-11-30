@@ -499,6 +499,13 @@ done
 # digest.
 app=$(yq -e '.appVersion' "$runner_release/Chart.yaml")
 runner_image=$(yq -e '.runner' "$runner_pin")
+# The jobs' default image, ghcr.io's, through tacplus-dev/cloud's pull-through cache of ghcr.io (#81): the same
+# path and digest under it, so a job pod never pulls it through the Cloud NAT.
+job_image=$(yq -e '.job' "$runner_pin") ghcr_cache=$(yq -e '.ghcr_cache' "$runner_pin")
+[[ $job_image == ghcr.io/*@sha256:* ]] || die "gitlab-runner/pin.yaml's job $job_image is not a ghcr.io image by digest"
+[[ $ghcr_cache =~ ^[a-z0-9-]+-docker\.pkg\.dev/[a-z0-9-]+/[a-z0-9-]+$ ]] ||
+  die "gitlab-runner/pin.yaml's ghcr_cache $ghcr_cache is not an Artifact Registry repository (<region>-docker.pkg.dev/<project>/<repository>)"
+job_image=$ghcr_cache/${job_image#ghcr.io/}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 {
@@ -659,7 +666,7 @@ EOF
     # counted: render.sh's, never the runner file's.
     protected=$(yq '.tacplus.protected // false' "$f")
     R=$r TOKEN=$(yq '.tacplus.token' "$f") TAGS=$(yq '.tacplus.tags | join(",")' "$f") PROTECTED=$protected \
-      JOB=$(yq -e '.job' "$runner_pin") HELPER=$(yq -e '.helper' "$runner_pin") CONCURRENT=${concurrent[$r]} yq -n '
+      JOB=$job_image HELPER=$(yq -e '.helper' "$runner_pin") CONCURRENT=${concurrent[$r]} yq -n '
       .pinned.job = strenv(JOB) | .pinned.helper = strenv(HELPER) | .concurrent = (strenv(CONCURRENT) | to_number) |
       .runners.secret = "gitlab-runner-" + strenv(R) |
       .podLabels."tacplus.dev/ci-runner" = strenv(R) |

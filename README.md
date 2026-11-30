@@ -285,7 +285,14 @@ namespace `ci` (Jody, `tacplus-dev/roadmap:decisions/only-vms-are-k8s-nodes-2026
 This pipeline applies it like the rest, from `out/20-ci.yaml`: GitLab's own chart (`gitlab-runner/release`, chart
 0.95.0, GitLab Runner 19.6.0), rendered by `helm template` with `gitlab-runner/values.yaml` and one file per runner.
 The chart is pinned by the SHA-256 of its archive, and the runner, helper and default job images by digest
-(`gitlab-runner/pin.yaml`); nothing resolves a moving tag or "latest".
+(`gitlab-runner/pin.yaml`); nothing resolves a moving tag or "latest". The default job image is ghcr.io's
+(`job:`), run through tacplus-dev/cloud's pull-through cache of ghcr.io (`ghcr_cache:`, the dev stack's output
+`ghcr_cache`, tacplus-dev/cloud#134): `ghcr.io/<path>@sha256:<d>` as `<ghcr_cache>/<path>@sha256:<d>`, the same
+manifest from an Artifact Registry remote repository the nodes reach over Private Google Access, so a job pod on a
+fresh spot node never pulls its 2–3 GiB through the Cloud NAT (#81). A job naming its own `image:` pulls what it
+names. The jobs' pull policy is left as it is: GitLab Runner sets one for all of a job's images, by tag or by
+digest, so `if-not-present` would keep a stale image under a moving tag; under `always` a node that holds the
+image's layers fetches only its manifest again (containerd skips the blobs it has).
 
 | Runner | Tags | Its jobs' pods | Default requests / limits | Ceiling a job may raise them to |
 |---|---|---|---|---|

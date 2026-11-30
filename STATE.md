@@ -1,10 +1,13 @@
 # State: cluster
 
-Overwritten to stay current (loopers and agents). Last updated: 2026-11-29 by the looper (#72).
+Overwritten to stay current (loopers and agents). Last updated: 2026-11-30 by the looper (#81).
 
 - **Version / line:** unreleased (main); no tacplus floor (shell and yq, no tacplus build). CI image
   `ghcr.io/tacplus-dev/tacplus/build:2.6` (#12; tacplus' latest line); `build.lock` and `gitlab-runner/pin.yaml`'s
   `job:` pin its rebuild 20261129-d295f75 by that dated tag (#76; 20261128-336b3fa since #71, 20261128-7319ce5 since #69, 20261126-57a6521 since #66), never the moving `build:2.6` (#54).
+  The runners run `job:` through tacplus-dev/cloud's pull-through cache of ghcr.io (#81, cloud#134: `pin.yaml`'s
+  `ghcr_cache`, `us-central1-docker.pkg.dev/tacplus-dev/ghcr/<path>@<digest>`), never through the Cloud NAT; jobs
+  naming their own `image:` still pull it from ghcr.io (PROPOSALS.md: a containerd mirror).
 - **Target (#7):** tacplus-dev/cloud's cluster `dev` (us-central1-a) in the project `tacplus-dev` (seabeam.net), as
   `cluster-admin-pipeline@tacplus-dev.iam.gserviceaccount.com`; seatrials' deploy account and the runners' token
   secrets (`gitlab-runner-build`, `gitlab-runner-control`, version 1; `gitlab-runner-infra`, #25, made and
