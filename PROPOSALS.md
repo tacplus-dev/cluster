@@ -396,6 +396,19 @@ the looper then marks it `promoted` or `declined` here with the date.
   the ceiling would pend on a looper node only if the daemonsets really ask more than 380m. A render check (refuse a
   ceiling that does not fit a node of every pool its jobs may land on), with the looper daemonsets measured (the
   entry above), would settle it. Links: #72, tacplus-dev/cloud#129, #47, #68.
+- **Every ghcr.io pull on the nodes through the cache, by a containerd mirror** (2026-11-30, #81): #81 runs the
+  runners' default job image through tacplus-dev/cloud's pull-through cache of ghcr.io (`gitlab-runner/pin.yaml`'s
+  `ghcr_cache`), but most jobs name their own `image:` (tacplus', build's generated CI from each `build.lock`, the
+  looper's, fleet-seatrials', cloud's), and each of those is a change in its own repository, which tacplus-dev/cloud#134
+  (step 2) files. A containerd registry mirror on the nodes (GKE's `registryHosts`, hosts.toml for `ghcr.io` pointing
+  at the cache, GKE 1.34.1-gke.2980000+) would send every ghcr.io pull of every pod through it with no reference
+  changed anywhere, and keep pipelines' refs ghcr.io's; it is a cloud (dev stack) change and needs the mirror's
+  authentication to Artifact Registry (the node's account) proven. Then `ghcr_cache` here could go. Links: #81,
+  tacplus-dev/cloud#134.
+- **deploymentproxy's image through the ghcr.io cache** (2026-11-30, #81): `deploymentproxy/pin.yaml`'s image is
+  ghcr.io's too, pulled by its one Deployment on the normal pool, so at most once a node a version: small next to
+  the job images, so #81 left it. The same rewrite in `render.sh` (or the mirror above) would take it off the NAT.
+  Links: #81, tacplus-dev/cloud#134.
 
 ## Promoted / declined
 - **The deployment cluster without CI** (2026-11-29, #74; step 6 of

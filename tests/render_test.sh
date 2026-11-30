@@ -93,8 +93,14 @@ runner_cfg() { R=$1 yq 'select(.kind == "ConfigMap" and .metadata.name == "gitla
   yq -p toml ".runners[0] | $2"; }
 runner_toml() { runner_cfg "$1" ".kubernetes | $2"; }
 jobs=$(for r in build build-light build-report control infra kick nightly; do runner_toml $r '.image + " " + .helper_image'; done | sort -u)
-[ "$jobs" = "$(yq '.job + " " + .helper' "$runner_pin")" ] &&
-  ok "every runner's jobs default to the pinned job image, with the pinned helper, by digest" || fail "the jobs' images are [$jobs]"
+# The job image is ghcr.io's, pulled through tacplus-dev/cloud's pull-through cache of it (#81, cloud#134): the same
+# path and digest under the cache, so a job pod never pulls it from ghcr.io, through the Cloud NAT.
+cache=$(yq '.ghcr_cache' "$runner_pin") job=$(yq '.job' "$runner_pin")
+[ "$cache" = us-central1-docker.pkg.dev/tacplus-dev/ghcr ] && [[ $job == ghcr.io/* ]] &&
+  ok "pin.yaml's job image is ghcr.io's, and ghcr_cache tacplus-dev/cloud's cache of it" || fail "pin.yaml's ghcr_cache [$cache], job [$job]"
+[ "$jobs" = "$cache/${job#ghcr.io/} $(yq '.helper' "$runner_pin")" ] &&
+  ok "every runner's jobs default to the pinned job image through the ghcr.io cache, with the pinned helper, by digest" || fail "the jobs' images are [$jobs]"
+! grep -q 'ghcr\.io/' "$ci" && ok "nothing in ci's render pulls from ghcr.io" || fail "ci's render names ghcr.io: $(grep -n 'ghcr\.io/' "$ci" | head -3)"
 ! grep -qiE 'image.*:latest|latest@' "$ci" && ok "nothing in ci's render names latest" || fail "ci's render names latest"
 [ "$(yq ea '[select(.kind == "ClusterRole" or .kind == "ClusterRoleBinding")] | length' "$ci")" = 0 ] &&
   [ "$(yq ea '[select(.kind == "Role" or .kind == "RoleBinding") | .metadata.namespace] | unique | join(" ")' "$ci")" = ci ] &&
