@@ -71,3 +71,4 @@ Append-only: add entries at the end, never edit or remove one (CI enforces it). 
 - 2026-11-30 looper issue main is red, no change caused it: full red on main-green 3aef18f too (#79)
 - 2026-11-30 looper issue STATE.md's Blocked on line names closed tacplus-dev/cloud#100 (cited as applied since #62, still read as stale every night) (#75)
 - 2026-11-30 looper issue Pinned images behind their lines: relock (build.lock: ghcr.io/tacplus-dev/tacplus/build:20261128-336b3fa → ghcr.io/tacplus-dev/tacplus/build:20261129-d295f75, and 2 more) (#76)
+- 2026-11-30 looper issue Runners: pull ghcr.io images through tacplus-dev's ghcr.io cache, if-not-present by digest (cloud#134) (#81)
