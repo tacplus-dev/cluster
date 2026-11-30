@@ -409,6 +409,18 @@ the looper then marks it `promoted` or `declined` here with the date.
   ghcr.io's too, pulled by its one Deployment on the normal pool, so at most once a node a version: small next to
   the job images, so #81 left it. The same rewrite in `render.sh` (or the mirror above) would take it off the NAT.
   Links: #81, tacplus-dev/cloud#134.
+- **CI jobs fetch crates through tacplus-dev's crates.io proxy, falling back to crates.io** (2026-11-30, #83):
+  every crate a Rust gate fetches on the cluster crosses the Cloud NAT, 40% of the bill (tacplus-dev/cloud#134).
+  Once tacplus-dev/cloud#136's proxy (a Cargo sparse registry on Cloud Run, internal ingress) is applied, its
+  `crates_cache` output is pinned in `gitlab-runner/pin.yaml`, as `ghcr_cache` is (#81). `render.sh` injects one
+  `pre_build_script` into every runner: it probes `<url>config.json` (10 s timeout) and, on a 200, appends the
+  `[source.crates-io] replace-with` block to `${CARGO_HOME:-$HOME/.cargo}/config.toml`. Otherwise it writes nothing,
+  prints one line and the job fetches from crates.io. Tested against a stub both ways. Cargo ignores `[source]` in
+  the environment, and the config baked into the image could not fall back. BuildKit `RUN cargo` steps do not see it
+  (a tacplus generator change, via a `--secret` mount). If #74 / cloud#130 move the runners to tacplus-ci, the script
+  moves with them. Small. Not inherited from cloud#136, which names no approval. Open for Jody: the approach, landing
+  before cloud#136 with an empty pin, every runner or the `build*` ones, here or in cloud's VM runners, and BuildKit.
+  Links: #83, tacplus-dev/cloud#136, tacplus-dev/cloud#130, #74, #81.
 
 ## Promoted / declined
 - **The deployment cluster without CI** (2026-11-29, #74; step 6 of
