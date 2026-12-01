@@ -673,6 +673,51 @@ spec:
       matchLabels:
         kubernetes.io/metadata.name: ci
 EOF
+  # The images the pipelines name themselves (their image: and services:), through the ghcr.io cache as job: is (#88,
+  # tacplus-dev/cloud#134): GKE's containerd mirror has no credential for it, so the reference is rewritten in the pod
+  # before the kubelet pulls it, ghcr.io/<path> to <ghcr_cache>/<path> with its tag and digest, the same manifest.
+  cat <<EOF
+---
+# A pod's ghcr.io images in ci, its containers' and init containers' (a job's image and services), pulled through
+# tacplus-dev/cloud's pull-through cache of ghcr.io (gitlab-runner/pin.yaml's ghcr_cache) over Private Google Access,
+# never through the Cloud NAT: ghcr.io/<path>[:tag][@digest] as $ghcr_cache/<path>[:tag][@digest]. Any other image
+# is untouched, and so are the references a job reads itself (CI_JOB_IMAGE). Kubernetes 1.36's v1 API, no webhook.
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: ci-ghcr-cache
+spec:
+  failurePolicy: Fail
+  reinvocationPolicy: Never
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods]
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          Object{spec: Object.spec{
+            containers: object.spec.containers.filter(c, c.image.startsWith("ghcr.io/")).map(c,
+              Object.spec.containers{name: c.name, image: "$ghcr_cache/" + c.image.substring(8)}),
+            ?initContainers: optional.ofNonZeroValue(object.spec.?initContainers.orValue([])
+              .filter(c, c.image.startsWith("ghcr.io/")).map(c,
+              Object.spec.initContainers{name: c.name, image: "$ghcr_cache/" + c.image.substring(8)}))
+          }}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: ci-ghcr-cache
+spec:
+  policyName: ci-ghcr-cache
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: ci
+EOF
   for r in "${runners[@]}"; do
     f=$runners_dir/$r.yaml
     # The images, the token's Secret and its version, the tags and the protection on the pods, and the concurrent it

@@ -200,6 +200,9 @@ the looper then marks it `promoted` or `declined` here with the date.
   hand against envtest's kube-apiserver 1.35 (each refusal, and the build and manager pods admitted); the tests
   check its render only. A test running envtest's kube-apiserver and etcd (pinned like the other tools) would keep
   its CEL honest on every change.
+  Update 2026-12-01 (#88): `tests/admission_test.sh` now runs ci's policies on envtest's kube-apiserver 1.36
+  (`ci/tools.sh`): `ci-ghcr-cache` in full, and of `ci-pods` a job pod admitted and a privileged one refused. Its other
+  refusals (host path, host namespaces, host port, added capability) are one pod each there.
 - **Runner managers apart from their jobs** (2026-11-04, #6): the managers and their token Secrets share `ci` with
   the job pods. Job pods hold no Kubernetes token, so they cannot read those Secrets, but the chart's
   `runners.jobNamespace` would put the jobs in a namespace of their own (`ci-jobs`), with the managers' Role there.
@@ -405,10 +408,27 @@ the looper then marks it `promoted` or `declined` here with the date.
   changed anywhere, and keep pipelines' refs ghcr.io's; it is a cloud (dev stack) change and needs the mirror's
   authentication to Artifact Registry (the node's account) proven. Then `ghcr_cache` here could go. Links: #81,
   tacplus-dev/cloud#134.
+  Update 2026-12-01 (#88): moot as a mirror. tacplus-dev/cloud#134 found GKE's mirror gives a host headers, client
+  certificates and a CA but no credential, and the cache admits no anonymous read, so containerd would fall back to
+  ghcr.io silently. #88 rewrites the reference in the pod instead (the MutatingAdmissionPolicy `ci-ghcr-cache`, `ci`
+  only), which covers every job's own `image:` and `services:`.
 - **deploymentproxy's image through the ghcr.io cache** (2026-11-30, #81): `deploymentproxy/pin.yaml`'s image is
   ghcr.io's too, pulled by its one Deployment on the normal pool, so at most once a node a version: small next to
   the job images, so #81 left it. The same rewrite in `render.sh` (or the mirror above) would take it off the NAT.
   Links: #81, tacplus-dev/cloud#134.
+- **kubectl and the schemas at the cluster's minor, 1.36** (2026-12-01, #88): `ci/tools.sh` pins kubectl v1.34.13
+  and `ci/validate.sh` checks against 1.34.0's schemas, while the cluster's release channel (REGULAR) has defaulted to
+  1.36 since 2026-10: kubectl 1.34 against a 1.36 API server is outside kubectl's one-minor skew, and kubeconform
+  skips ci's MutatingAdmissionPolicy (v1 since 1.36) for want of its schema. What: kubectl v1.36.x and
+  `KUBERNETES_VERSION` 1.36.0 (if kubeconform's schema repository has it), the skip dropped, once the cluster's
+  version is recorded (`kubectl version` in the plan's log would record it every run). With tacplus-dev/cloud's
+  proposal to pin the cluster's GKE version, a floor of 1.36 would keep `ci-ghcr-cache` served. Links: #88.
+- **envtest's kube-apiserver and etcd in the security report** (2026-12-01, #88): `tests/admission_test.sh` runs
+  them from `bin/` (`ci/tools.sh`), so the security job's govulncheck scans them like every tool the pipeline runs:
+  about 60 (kube-apiserver 1.36.2) and 80 (etcd) called advisories with a fix, CI tooling's, reported and never
+  failing, which lengthen the report's tooling list. They run only on 127.0.0.1 with throwaway data and no
+  credential. If the list buries what matters, either envtest's next patch (1.36.x) or a directory of their own
+  outside `bin/` (in the render job's artifacts, out of the scan, with that said in `ci/security.sh`). Links: #88.
 - **A Dockerfile's `RUN cargo` through the crates.io proxy too** (2026-12-01, #83): the jobs' crates come through
   tacplus-dev/cloud#136's proxy (`gitlab-runner/crates.sh`), but an image a job builds with rootless BuildKit
   (tacplus-dev/tacplus#315) runs its `RUN cargo` in BuildKit's build container, which does not see the job's Cargo

@@ -295,6 +295,7 @@ breach_ci "nodes" "$ci_role += [{\"apiGroups\": [\"\"], \"resources\": [\"nodes\
 breach_ci "deployments" "$ci_role += [{\"apiGroups\": [\"apps\"], \"resources\": [\"deployments\"], \"verbs\": [\"create\"]}]" "grants apps/deployments, not what"
 breach_ci "a binding to another namespace's account" '(select(.kind == "RoleBinding" and .metadata.name == "gitlab-runner-build") | .subjects[0].namespace) = "kube-system"' "binds the ServiceAccount gitlab-runner-build of \[kube-system\]"
 breach_ci "an object in another namespace" '(select(.kind == "ConfigMap" and .metadata.name == "gitlab-runner-control") | .metadata.namespace) = "default"' "ConfigMap gitlab-runner-control in \[default\], not ci"
+breach_ci "another mutating admission policy" '(select(.kind == "MutatingAdmissionPolicy") | .metadata.name) = "rewrite"' "MutatingAdmissionPolicy rewrite, not ci-ghcr-cache"
 breach_ci "a Secret in the render" '.' "Secret t: ci holds only" '{"apiVersion": "v1", "kind": "Secret", "metadata": {"name": "t", "namespace": "ci"}}'
 breach_ci "a ClusterRole beside" '.' "ClusterRole admin2: ci holds only" '{"apiVersion": "rbac.authorization.k8s.io/v1", "kind": "ClusterRole", "metadata": {"name": "admin2"}, "rules": []}'
 

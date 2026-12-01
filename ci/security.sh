@@ -8,7 +8,7 @@
 #
 #   OSV-Scanner               the tree's dependency manifests and lock files
 #   govulncheck -mode=binary  each BINARY (ci/tools.sh's bin/: yq, kubeconform, kubectl, gke-gcloud-auth-plugin,
-#                             gitleaks, osv-scanner, govulncheck, trivy); a finding is the vulnerable symbol in the
+#                             gitleaks, kube-apiserver, etcd, osv-scanner, govulncheck, trivy); a finding is the vulnerable symbol in the
 #                             binary, counted HIGH (govulncheck gives no severity), as looper-scan counts it, and
 #                             its where as looper-scan writes it: "<module>@<version> (<binary's name>, called: ...)"
 #   gitleaks                  the tree, and every commit of the history
