@@ -38,7 +38,7 @@ build:
     helper: [ca-certificates=20261020-r0, curl=8.23.0-r0, git=2.54.1-r0, git-lfs=3.7.1-r2, busybox=1.37.0-r31, zlib=1.4-r0, pcre2=10.49-r0, bash=5.3.9-r1, miniperl=5.42.3-r0, coreutils=9.11-r0, dumb-init=1.2.5-r4]
 # A job's image when its job names none: the tacplus build image the pipelines already run, build.lock's, by a
 # rebuild's dated tag (or a patch tag): never a line tag like build:2.6, which tacplus moves (#54).
-job: ghcr.io/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673d6cd159a94aa5c42ff3aa09bf9fb683a733d810ae15c7b0
+job: ghcr.io/tacplus-dev/tacplus/build:20261130-d295f75@sha256:f83126b0713f2f3444ca6dd6bb01f648242735bc578d95bc38211f5b9bff0d6c
 # tacplus-dev/cloud's pull-through cache of ghcr.io (its dev stack's output ghcr_cache, cloud#134): an Artifact
 # Registry remote repository in the cluster's region, read by the nodes' account over Private Google Access, so never
 # through the Cloud NAT (#81: every job pod on a fresh spot node pulled job: from ghcr.io through it). render.sh runs
