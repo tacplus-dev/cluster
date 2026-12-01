@@ -409,6 +409,16 @@ the looper then marks it `promoted` or `declined` here with the date.
   ghcr.io's too, pulled by its one Deployment on the normal pool, so at most once a node a version: small next to
   the job images, so #81 left it. The same rewrite in `render.sh` (or the mirror above) would take it off the NAT.
   Links: #81, tacplus-dev/cloud#134.
+- **A Dockerfile's `RUN cargo` through the crates.io proxy too** (2026-12-01, #83): the jobs' crates come through
+  tacplus-dev/cloud#136's proxy (`gitlab-runner/crates.sh`), but an image a job builds with rootless BuildKit
+  (tacplus-dev/tacplus#315) runs its `RUN cargo` in BuildKit's build container, which does not see the job's Cargo
+  config: those crates still cross the Cloud NAT. The Dockerfiles' generator (tacplus) could mount the job's config
+  when it exists, `RUN --mount=type=secret,id=cargo-config,target=/usr/local/cargo/config.toml` with the build passing
+  `--secret id=cargo-config,src=${CARGO_HOME:-$HOME/.cargo}/config.toml`, so the same probe decides for both. A
+  tacplus change, and only worth it if an image built on the cluster runs cargo (none found: code search across
+  tacplus-dev returned nothing). Links: #83, tacplus-dev/cloud#136, tacplus-dev/tacplus#315.
+
+## Promoted / declined
 - **CI jobs fetch crates through tacplus-dev's crates.io proxy, falling back to crates.io** (2026-11-30, #83):
   every crate a Rust gate fetches on the cluster crosses the Cloud NAT, 40% of the bill (tacplus-dev/cloud#134).
   Once tacplus-dev/cloud#136's proxy (a Cargo sparse registry on Cloud Run, internal ingress) is applied, its
@@ -421,8 +431,9 @@ the looper then marks it `promoted` or `declined` here with the date.
   moves with them. Small. Not inherited from cloud#136, which names no approval. Open for Jody: the approach, landing
   before cloud#136 with an empty pin, every runner or the `build*` ones, here or in cloud's VM runners, and BuildKit.
   Links: #83, tacplus-dev/cloud#136, tacplus-dev/cloud#130, #74, #81.
-
-## Promoted / declined
+  **Promoted** 2026-11-30: Jody (the ROADMAP links it, f9dc979; the hub, on #83, 2026-12-01); built in #83 as
+  proposed, for every runner (`gitlab-runner/crates.sh`), with an empty `crates_cache` a no-op until the dev stack's
+  output is pinned. BuildKit's `RUN cargo` is the open entry above.
 - **The deployment cluster without CI** (2026-11-29, #74; step 6 of
   `tacplus-dev/roadmap:decisions/looper-build-vms-2026-11-24.md`): once tacplus-dev/cloud#130's VM runners carry
   every tag set and a cloud, a cluster, a build and a deploy pipeline have run green on them, the in-cluster

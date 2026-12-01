@@ -45,3 +45,9 @@ job: ghcr.io/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673
 # job: as ghcr.io/<path>@<digest> under it, <cache>/<path>@<digest>, the same manifest; job: stays ghcr.io's, the
 # image fetch.sh checks, Trivy scans and build.lock pins.
 ghcr_cache: us-central1-docker.pkg.dev/tacplus-dev/ghcr
+# tacplus-dev/cloud's crates.io proxy (its dev stack's output crates_cache, cloud#136): Cargo's registry URL,
+# sparse+https://<service>.run.app/index/, a Cloud Run service with internal ingress the pods reach over Private Google
+# Access, so never through the Cloud NAT (#83). render.sh puts gitlab-runner/crates.sh, this URL in it, into every
+# runner as its pre_build_script: a job whose proxy answers fetches its crates through it, any other from crates.io.
+# Empty until the dev stack is applied with it: then its output, copied here, as ghcr_cache's.
+crates_cache: ""

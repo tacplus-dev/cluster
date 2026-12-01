@@ -60,10 +60,11 @@ subject is the User `<account>@<project>.iam.gserviceaccount.com`.
 | `deploymentproxy/pin.yaml` | deploymentproxy's release: line `0.2`, tag, commit, image by digest, the manifests it applies. |
 | `deploymentproxy/release/` | Those manifests as fetched (`deploymentproxy/fetch.sh`), with their `SHA256SUMS`. Never edited. |
 | `deploymentproxy/bump.sh` | A bump to a release of the line, from its tag: the pin, the release, the render fixture. |
-| `gitlab-runner/pin.yaml` | GitLab Runner's chart (version, archive digest) and its images, the runner's, the helper's and the jobs' default, by digest; the runner's and the helper's recipe (`build:`, ours: [Our GitLab Runner images](#our-gitlab-runner-images)). |
+| `gitlab-runner/pin.yaml` | GitLab Runner's chart (version, archive digest) and its images, the runner's, the helper's and the jobs' default, by digest; tacplus-dev/cloud's caches the jobs use (`ghcr_cache`, `crates_cache`); the runner's and the helper's recipe (`build:`, ours: [Our GitLab Runner images](#our-gitlab-runner-images)). |
 | `gitlab-runner/release/` | The chart as fetched (`gitlab-runner/fetch.sh`), with its `SHA256SUMS`. Never edited. |
 | `gitlab-runner/values.yaml` | The chart's values every runner shares: the runner manager's pod, its Role in `ci`, its placement. |
 | `gitlab-runner/runners/<runner>.yaml` | One runner each (`build`, `build-light`, `build-report`, `control`, `infra`, `kick`, `nightly`): its tags, whether it takes protected refs only, its token's Secret Manager version, its jobs' `config.toml`. |
+| `gitlab-runner/crates.sh` | Every runner's `pre_build_script` (`render.sh` puts it in): the job's crates through tacplus-dev/cloud's crates.io proxy, from crates.io when it does not answer ([CI in the cluster](#ci-in-the-cluster)). |
 | `render.sh` | The render: `out/00-deploymentproxy.yaml`, `out/05-storage.yaml` (the default StorageClass, Hyperdisk Balanced: what C4A nodes attach), `out/06-kernel-tokenreview.yaml` (kernel's TokenReview ClusterRole, #67), `out/10-deployment-<name>.yaml` for each entry, `out/20-ci.yaml`. |
 | `ci/gitlab-project.gitlab-ci.yml` | The GitLab project's `.gitlab-ci.yml`, with `CLUSTER_COMMIT` set (`ci/pin.sh`). |
 | `ci/*.sh` | The jobs' scripts: `runner-images`, `policy`, `validate`, `security`, `plan`, `apply` (with `runner-tokens`), `delete-deployment`, `drift`; `rollback` (the way back without a runner: Rolling back, below); `lib.sh` (credentials); `tools.sh` (the pinned tools). |
@@ -293,6 +294,21 @@ fresh spot node never pulls its 2–3 GiB through the Cloud NAT (#81). A job nam
 names. The jobs' pull policy is left as it is: GitLab Runner sets one for all of a job's images, by tag or by
 digest, so `if-not-present` would keep a stale image under a moving tag; under `always` a node that holds the
 image's layers fetches only its manifest again (containerd skips the blobs it has).
+
+Every job's crates come through tacplus-dev/cloud's crates.io proxy (`crates_cache:`, the dev stack's output
+`crates_cache`, tacplus-dev/cloud#136; #83), a Cargo sparse registry on Cloud Run with internal ingress that the pods
+reach over Private Google Access, so off the Cloud NAT. Cargo reads `[source]` from a config file only, never the
+environment, so `render.sh` puts `gitlab-runner/crates.sh`, the pinned URL in it, into every runner's `config.toml`
+as its `pre_build_script`, whatever the repository. Before the job's own script, it probes `<url>config.json` (10 s at
+most: a cold start takes a few). On a registry's answer, it appends `[source.crates-io] replace-with =
+"tacplus-crates"` to `${CARGO_HOME:-$HOME/.cargo}/config.toml` (or `$CI_BUILDS_DIR/.cargo/config.toml`, above the
+checkout, when that is not writable), between two marker lines, and the job's log shows ``Updating `tacplus-crates`
+index``. On anything else (the proxy down, no `curl` nor `wget` in the image), it writes none and prints
+`crates.io proxy <url> unreachable: crates from crates.io`, and Cargo fetches from crates.io: a job never fails for
+the proxy. A marked block a cache restored is removed first, and a config that replaces crates-io itself (vendored
+crates) is left as it is. An empty `crates_cache` puts no script in. Not covered: a Dockerfile's `RUN cargo` in a
+rootless BuildKit build, whose build container does not see the job's Cargo config (PROPOSALS.md). There is no
+Docker-in-Docker here (`ci-pods` refuses a privileged pod).
 
 | Runner | Tags | Its jobs' pods | Default requests / limits | Ceiling a job may raise them to |
 |---|---|---|---|---|
