@@ -51,3 +51,12 @@ ghcr_cache: us-central1-docker.pkg.dev/tacplus-dev/ghcr
 # runner as its pre_build_script: a job whose proxy answers fetches its crates through it, any other from crates.io.
 # Empty until the dev stack is applied with it: then its output, copied here, as ghcr_cache's.
 crates_cache: ""
+# tacplus-dev/cloud's Artifact Registry remote repositories of proxy.golang.org and Maven Central (its dev stack's
+# output package_caches, cloud#134), in the cluster's region, read by the pods of the namespace ci by Workload Identity
+# over Private Google Access, so never through the Cloud NAT (#87). render.sh puts gitlab-runner/packages.sh, these
+# URLs in it, into every runner after crates.sh: a job whose cache answers its pod's token fetches its modules or its
+# artifacts through it, any other from upstream. Empty until the dev stack is applied with them: then its output,
+# copied here, as ghcr_cache's: https://us-central1-go.pkg.dev/tacplus-dev/go and https://us-central1-maven.pkg.dev/tacplus-dev/maven.
+package_caches:
+  go: ""
+  maven: ""

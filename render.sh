@@ -31,7 +31,9 @@
 #                                   room, and the looper pool's, for the one that says pool: gitlab-runner/pool.yaml;
 #                                   the spot pool's, for those on it that say pool: gitlab-runner/spot-pool.yaml),
 #                                   and, when gitlab-runner/pin.yaml pins crates_cache, gitlab-runner/crates.sh as its
-#                                   pre_build_script (the jobs' crates through tacplus-dev/cloud's crates.io proxy)
+#                                   pre_build_script (the jobs' crates through tacplus-dev/cloud's crates.io proxy),
+#                                   and, when it pins package_caches, gitlab-runner/packages.sh after it (their Go
+#                                   modules and Maven artifacts through tacplus-dev/cloud's Artifact Registry caches)
 #
 # A removed entry renders nothing, and the apply never deletes (ci/apply.sh). Every entry is checked before
 # anything is written; a bad one is refused with what is wrong.
@@ -519,6 +521,22 @@ if [ -n "$crates_cache" ]; then
   crates_script=$(grep -vE '^[[:space:]]*(#|$)' "$here/gitlab-runner/crates.sh" | sed "s|@CRATES_CACHE@|$crates_cache|")
   [[ $crates_script != *"'''"* ]] || die "gitlab-runner/crates.sh has ''' in it, which ends a TOML literal string"
 fi
+# And their Go modules and Maven artifacts through tacplus-dev/cloud's Artifact Registry remote repositories of
+# proxy.golang.org and Maven Central (its dev stack's output package_caches, cloud#134; #87), so never through the
+# Cloud NAT, and from upstream when they do not answer: gitlab-runner/packages.sh, the pinned URLs in it, after
+# crates.sh. An empty URL is none of that cache; both empty (not applied yet) put no script in.
+go_cache=$(yq '.package_caches.go // ""' "$runner_pin") maven_cache=$(yq '.package_caches.maven // ""' "$runner_pin")
+packages_script=
+[ -z "$go_cache" ] || [[ $go_cache =~ ^https://[a-z0-9-]+-go\.pkg\.dev/[a-z0-9-]+/[a-z0-9-]+$ ]] ||
+  die "gitlab-runner/pin.yaml's package_caches.go $go_cache is not an Artifact Registry Go repository (https://<region>-go.pkg.dev/<project>/<repository>)"
+[ -z "$maven_cache" ] || [[ $maven_cache =~ ^https://[a-z0-9-]+-maven\.pkg\.dev/[a-z0-9-]+/[a-z0-9-]+$ ]] ||
+  die "gitlab-runner/pin.yaml's package_caches.maven $maven_cache is not an Artifact Registry Maven repository (https://<region>-maven.pkg.dev/<project>/<repository>)"
+if [ -n "$go_cache$maven_cache" ]; then
+  packages_script=$(grep -vE '^[[:space:]]*(#|$)' "$here/gitlab-runner/packages.sh" |
+    sed -e "s|@GO_CACHE@|$go_cache|g" -e "s|@MAVEN_CACHE@|$maven_cache|g")
+  [[ $packages_script != *"'''"* ]] || die "gitlab-runner/packages.sh has ''' in it, which ends a TOML literal string"
+fi
+pre_build_script=$crates_script${crates_script:+${packages_script:+$'\n'}}$packages_script
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 {
@@ -678,11 +696,11 @@ EOF
     # The images, the token's Secret and its version, the tags and the protection on the pods, and the concurrent it
     # counted: render.sh's, never the runner file's.
     protected=$(yq '.tacplus.protected // false' "$f")
-    # The crates.io proxy's pre_build_script first in its [[runners]] (above).
+    # The caches' pre_build_script first in its [[runners]] (above).
     config=$(yq '.runners.config' "$f")
     [ "$(head -n 1 <<< "$config")" = '[[runners]]' ] || die "runner $r: runners.config does not start with [[runners]]"
-    [ -z "$crates_script" ] ||
-      config=$(printf "[[runners]]\n  pre_build_script = '''\n%s\n'''\n%s" "$crates_script" "$(tail -n +2 <<< "$config")")
+    [ -z "$pre_build_script" ] ||
+      config=$(printf "[[runners]]\n  pre_build_script = '''\n%s\n'''\n%s" "$pre_build_script" "$(tail -n +2 <<< "$config")")
     R=$r TOKEN=$(yq '.tacplus.token' "$f") TAGS=$(yq '.tacplus.tags | join(",")' "$f") PROTECTED=$protected CONFIG=$config \
       JOB=$job_image HELPER=$(yq -e '.helper' "$runner_pin") CONCURRENT=${concurrent[$r]} yq -n '
       .pinned.job = strenv(JOB) | .pinned.helper = strenv(HELPER) | .concurrent = (strenv(CONCURRENT) | to_number) |
@@ -708,4 +726,4 @@ EOF
   done
 } > "$out/20-ci.yaml"
 ! grep -q '{{' "$out/20-ci.yaml" || die "a template is left in the render of ci"
-echo "render.sh: $out: deploymentproxy $(yq '.tag' "$pin"), ${n} deployment(s)${names:+: ${names[*]}}, ci with the runner(s) ${runners[*]}, $([ -n "$crates_cache" ] && echo "the crates.io proxy ${crates_cache#sparse+}" || echo "no crates.io proxy (crates_cache empty)")"
+echo "render.sh: $out: deploymentproxy $(yq '.tag' "$pin"), ${n} deployment(s)${names:+: ${names[*]}}, ci with the runner(s) ${runners[*]}, $([ -n "$crates_cache" ] && echo "the crates.io proxy ${crates_cache#sparse+}" || echo "no crates.io proxy (crates_cache empty)"), $([ -n "$go_cache$maven_cache" ] && echo "the package caches ${go_cache:-(no Go)} ${maven_cache:-(no Maven)}" || echo "no package caches (package_caches empty)")"

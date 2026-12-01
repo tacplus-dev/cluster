@@ -27,7 +27,7 @@ line="crates.io proxy $url unreachable: crates from crates.io"
 fixture=$here/tests/fixtures/render/deployments.yaml
 
 # The render: every runner's pre_build_script is crates.sh with the pinned URL, its comments and blank lines out.
-pin() { yq ".crates_cache = \"$1\"" "$here/gitlab-runner/pin.yaml" > "$work/pin.yaml"; }
+pin() { yq ".crates_cache = \"$1\" | .package_caches = {\"go\": \"\", \"maven\": \"\"}" "$here/gitlab-runner/pin.yaml" > "$work/pin.yaml"; }
 # script CI I: the pre_build_script of the Ith runner's config.toml in CI's render.
 script() { yq ea "[select(.kind == \"ConfigMap\")] | .[$2].data.\"config.template.toml\"" "$1" | yq -p toml '.runners[0].pre_build_script // ""'; }
 pin "$registry"

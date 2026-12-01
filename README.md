@@ -60,11 +60,12 @@ subject is the User `<account>@<project>.iam.gserviceaccount.com`.
 | `deploymentproxy/pin.yaml` | deploymentproxy's release: line `0.2`, tag, commit, image by digest, the manifests it applies. |
 | `deploymentproxy/release/` | Those manifests as fetched (`deploymentproxy/fetch.sh`), with their `SHA256SUMS`. Never edited. |
 | `deploymentproxy/bump.sh` | A bump to a release of the line, from its tag: the pin, the release, the render fixture. |
-| `gitlab-runner/pin.yaml` | GitLab Runner's chart (version, archive digest) and its images, the runner's, the helper's and the jobs' default, by digest; tacplus-dev/cloud's caches the jobs use (`ghcr_cache`, `crates_cache`); the runner's and the helper's recipe (`build:`, ours: [Our GitLab Runner images](#our-gitlab-runner-images)). |
+| `gitlab-runner/pin.yaml` | GitLab Runner's chart (version, archive digest) and its images, the runner's, the helper's and the jobs' default, by digest; tacplus-dev/cloud's caches the jobs use (`ghcr_cache`, `crates_cache`, `package_caches`); the runner's and the helper's recipe (`build:`, ours: [Our GitLab Runner images](#our-gitlab-runner-images)). |
 | `gitlab-runner/release/` | The chart as fetched (`gitlab-runner/fetch.sh`), with its `SHA256SUMS`. Never edited. |
 | `gitlab-runner/values.yaml` | The chart's values every runner shares: the runner manager's pod, its Role in `ci`, its placement. |
 | `gitlab-runner/runners/<runner>.yaml` | One runner each (`build`, `build-light`, `build-report`, `control`, `infra`, `kick`, `nightly`): its tags, whether it takes protected refs only, its token's Secret Manager version, its jobs' `config.toml`. |
 | `gitlab-runner/crates.sh` | Every runner's `pre_build_script` (`render.sh` puts it in): the job's crates through tacplus-dev/cloud's crates.io proxy, from crates.io when it does not answer ([CI in the cluster](#ci-in-the-cluster)). |
+| `gitlab-runner/packages.sh` | Every runner's `pre_build_script` after `crates.sh`: the job's Go modules and Maven artifacts through tacplus-dev/cloud's Artifact Registry caches, from upstream when they do not answer ([CI in the cluster](#ci-in-the-cluster)). |
 | `render.sh` | The render: `out/00-deploymentproxy.yaml`, `out/05-storage.yaml` (the default StorageClass, Hyperdisk Balanced: what C4A nodes attach), `out/06-kernel-tokenreview.yaml` (kernel's TokenReview ClusterRole, #67), `out/10-deployment-<name>.yaml` for each entry, `out/20-ci.yaml`. |
 | `ci/gitlab-project.gitlab-ci.yml` | The GitLab project's `.gitlab-ci.yml`, with `CLUSTER_COMMIT` set (`ci/pin.sh`). |
 | `ci/*.sh` | The jobs' scripts: `runner-images`, `policy`, `validate`, `security`, `plan`, `apply` (with `runner-tokens`), `delete-deployment`, `drift`; `rollback` (the way back without a runner: Rolling back, below); `lib.sh` (credentials); `tools.sh` (the pinned tools). |
@@ -309,6 +310,23 @@ the proxy. A marked block a cache restored is removed first, and a config that r
 crates) is left as it is. An empty `crates_cache` puts no script in. Not covered: a Dockerfile's `RUN cargo` in a
 rootless BuildKit build, whose build container does not see the job's Cargo config (PROPOSALS.md). There is no
 Docker-in-Docker here (`ci-pods` refuses a privileged pod).
+
+Every job's Go modules and Maven artifacts come through tacplus-dev/cloud's Artifact Registry remote repositories of
+proxy.golang.org and Maven Central (`package_caches:`, `go` and `maven`, the dev stack's output `package_caches`,
+tacplus-dev/cloud#134; #87), in the cluster's region over Private Google Access, so off the Cloud NAT. Their readers
+are the pods of the namespace `ci` by Workload Identity, never the nodes' account, so `gitlab-runner/packages.sh`,
+after `crates.sh` in every runner's `pre_build_script`, takes the pod's own token from the metadata server and
+probes each cache with it (10 s at most) on a file every build fetches (`golang.org/x/mod`'s v0.20.0 `.mod`,
+`maven-clean-plugin` 3.2.0's POM). Go's answering, it exports `GOPROXY=<go>|https://proxy.golang.org,direct` (`|`:
+any error of the cache, a token expired in a long job, falls back too) and `NETRC`, a new file (mode 600) with
+`machine <host> login oauth2accesstoken password <token>` before the job's own netrc. Maven's answering, it writes
+`$HOME/.m2/settings.xml`, a mirror of `central` to `<maven>` with the same credentials. On anything else it exports
+or writes none and prints one line (`Go cache <url> unreachable: modules from proxy.golang.org`, `Maven cache <url>
+unreachable: artifacts from Maven Central`, or no token): a job never fails for a cache, and the token is never in
+its log. A job's own `GOPROXY` (not proxy.golang.org's default) and its own `settings.xml` are left as they are; one
+this script wrote is replaced, or removed with the cache down. An empty URL is no cache; both empty put no script in.
+Not covered: a Maven build fetching past its token's hour, Gradle, a Dockerfile's `RUN go` or `RUN mvn` under
+BuildKit (PROPOSALS.md).
 
 | Runner | Tags | Its jobs' pods | Default requests / limits | Ceiling a job may raise them to |
 |---|---|---|---|---|

@@ -417,6 +417,15 @@ the looper then marks it `promoted` or `declined` here with the date.
   `--secret id=cargo-config,src=${CARGO_HOME:-$HOME/.cargo}/config.toml`, so the same probe decides for both. A
   tacplus change, and only worth it if an image built on the cluster runs cargo (none found: code search across
   tacplus-dev returned nothing). Links: #83, tacplus-dev/cloud#136, tacplus-dev/tacplus#315.
+- **Go and Maven through their caches past a token's hour, and the rest of them** (2026-12-01, #87): the jobs' Go
+  modules and Maven artifacts come through tacplus-dev/cloud#134's Artifact Registry caches
+  (`gitlab-runner/packages.sh`), authenticated by the pod's token as the pre_build_script read it, which the metadata
+  server gives for an hour at most. Go falls back to proxy.golang.org on the cache's 401 (`GOPROXY=<go>|...`), so a
+  longer job only leaves the cache; Maven has no fallback for a mirror, so a Maven build still fetching past the hour
+  fails. None runs that long on the cluster today; if one does, a credential helper (Go's `GOAUTH` command, Maven's
+  Artifact Registry wagon) would read a fresh token at each fetch. Not covered: Gradle (its own repositories, not
+  settings.xml), a job's `mvn -s` of its own, a Dockerfile's `RUN go`/`RUN mvn` under BuildKit (as for cargo, above),
+  and `sum.golang.org`'s lookups (small: hashes, not modules). Links: #87, tacplus-dev/cloud#134.
 
 ## Promoted / declined
 - **CI jobs fetch crates through tacplus-dev's crates.io proxy, falling back to crates.io** (2026-11-30, #83):
