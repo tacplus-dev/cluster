@@ -29,13 +29,15 @@
 #                                   gitlab-runner/pin.yaml, its token's Secret Manager version, its tags and whether
 #                                   it takes protected refs only on its pods, and its concurrent (the normal pool's
 #                                   room, and the looper pool's, for the one that says pool: gitlab-runner/pool.yaml;
-#                                   the spot pool's, for those on it that say pool: gitlab-runner/spot-pool.yaml)
+#                                   the spot pool's, for those on it that say pool: gitlab-runner/spot-pool.yaml),
+#                                   and, when gitlab-runner/pin.yaml pins crates_cache, gitlab-runner/crates.sh as its
+#                                   pre_build_script (the jobs' crates through tacplus-dev/cloud's crates.io proxy)
 #
 # A removed entry renders nothing, and the apply never deletes (ci/apply.sh). Every entry is checked before
 # anything is written; a bad one is refused with what is wrong.
 #
 #   ./render.sh [DEPLOYMENTS [OUT]]     # deployments.yaml, out/ by default; needs bash, yq (mikefarah v4), helm,
-#                                       # sha256sum
+#                                       # sha256sum; RUNNER_PIN for another gitlab-runner/pin.yaml (the tests)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 deployments=${1:-$here/deployments.yaml}
@@ -43,7 +45,7 @@ out=${2:-$here/out}
 release=$here/deploymentproxy/release
 pin=$here/deploymentproxy/pin.yaml
 runner_release=$here/gitlab-runner/release
-runner_pin=$here/gitlab-runner/pin.yaml
+runner_pin=${RUNNER_PIN:-$here/gitlab-runner/pin.yaml}
 die() { echo "render.sh: $*" >&2; exit 1; }
 
 # The release, as fetched.
@@ -506,6 +508,17 @@ job_image=$(yq -e '.job' "$runner_pin") ghcr_cache=$(yq -e '.ghcr_cache' "$runne
 [[ $ghcr_cache =~ ^[a-z0-9-]+-docker\.pkg\.dev/[a-z0-9-]+/[a-z0-9-]+$ ]] ||
   die "gitlab-runner/pin.yaml's ghcr_cache $ghcr_cache is not an Artifact Registry repository (<region>-docker.pkg.dev/<project>/<repository>)"
 job_image=$ghcr_cache/${job_image#ghcr.io/}
+# Every runner's jobs fetch crates through tacplus-dev/cloud's crates.io proxy (its dev stack's output crates_cache,
+# cloud#136; #83), so never through the Cloud NAT, and from crates.io when it is down: gitlab-runner/crates.sh, the
+# pinned URL in it, as each runner's pre_build_script (a TOML literal string, so no ''' in it), put in here so that
+# no runner file can leave it out. An empty crates_cache (the proxy not applied yet) puts none.
+crates_cache=$(yq '.crates_cache // ""' "$runner_pin") crates_script=
+if [ -n "$crates_cache" ]; then
+  [[ $crates_cache =~ ^sparse\+https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?\.run\.app/index/$ ]] ||
+    die "gitlab-runner/pin.yaml's crates_cache $crates_cache is not a Cargo sparse registry on Cloud Run (sparse+https://<service>.run.app/index/)"
+  crates_script=$(grep -vE '^[[:space:]]*(#|$)' "$here/gitlab-runner/crates.sh" | sed "s|@CRATES_CACHE@|$crates_cache|")
+  [[ $crates_script != *"'''"* ]] || die "gitlab-runner/crates.sh has ''' in it, which ends a TOML literal string"
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 {
@@ -665,10 +678,15 @@ EOF
     # The images, the token's Secret and its version, the tags and the protection on the pods, and the concurrent it
     # counted: render.sh's, never the runner file's.
     protected=$(yq '.tacplus.protected // false' "$f")
-    R=$r TOKEN=$(yq '.tacplus.token' "$f") TAGS=$(yq '.tacplus.tags | join(",")' "$f") PROTECTED=$protected \
+    # The crates.io proxy's pre_build_script first in its [[runners]] (above).
+    config=$(yq '.runners.config' "$f")
+    [ "$(head -n 1 <<< "$config")" = '[[runners]]' ] || die "runner $r: runners.config does not start with [[runners]]"
+    [ -z "$crates_script" ] ||
+      config=$(printf "[[runners]]\n  pre_build_script = '''\n%s\n'''\n%s" "$crates_script" "$(tail -n +2 <<< "$config")")
+    R=$r TOKEN=$(yq '.tacplus.token' "$f") TAGS=$(yq '.tacplus.tags | join(",")' "$f") PROTECTED=$protected CONFIG=$config \
       JOB=$job_image HELPER=$(yq -e '.helper' "$runner_pin") CONCURRENT=${concurrent[$r]} yq -n '
       .pinned.job = strenv(JOB) | .pinned.helper = strenv(HELPER) | .concurrent = (strenv(CONCURRENT) | to_number) |
-      .runners.secret = "gitlab-runner-" + strenv(R) |
+      .runners.config = strenv(CONFIG) + "\n" | .runners.secret = "gitlab-runner-" + strenv(R) |
       .podLabels."tacplus.dev/ci-runner" = strenv(R) |
       .podAnnotations."tacplus.dev/runner-token-secret" = "gitlab-runner-" + strenv(R) |
       .podAnnotations."tacplus.dev/runner-token" = strenv(TOKEN) |
@@ -690,4 +708,4 @@ EOF
   done
 } > "$out/20-ci.yaml"
 ! grep -q '{{' "$out/20-ci.yaml" || die "a template is left in the render of ci"
-echo "render.sh: $out: deploymentproxy $(yq '.tag' "$pin"), ${n} deployment(s)${names:+: ${names[*]}}, ci with the runner(s) ${runners[*]}"
+echo "render.sh: $out: deploymentproxy $(yq '.tag' "$pin"), ${n} deployment(s)${names:+: ${names[*]}}, ci with the runner(s) ${runners[*]}, $([ -n "$crates_cache" ] && echo "the crates.io proxy ${crates_cache#sparse+}" || echo "no crates.io proxy (crates_cache empty)")"

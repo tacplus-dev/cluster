@@ -1,6 +1,6 @@
 # State: cluster
 
-Overwritten to stay current (loopers and agents). Last updated: 2026-11-30 by the looper (#81).
+Overwritten to stay current (loopers and agents). Last updated: 2026-12-01 by the looper (#83).
 
 - **Version / line:** unreleased (main); no tacplus floor (shell and yq, no tacplus build). CI image
   `ghcr.io/tacplus-dev/tacplus/build:2.6` (#12; tacplus' latest line); `build.lock` and `gitlab-runner/pin.yaml`'s
@@ -8,6 +8,11 @@ Overwritten to stay current (loopers and agents). Last updated: 2026-11-30 by th
   The runners run `job:` through tacplus-dev/cloud's pull-through cache of ghcr.io (#81, cloud#134: `pin.yaml`'s
   `ghcr_cache`, `us-central1-docker.pkg.dev/tacplus-dev/ghcr/<path>@<digest>`), never through the Cloud NAT; jobs
   naming their own `image:` still pull it from ghcr.io (PROPOSALS.md: a containerd mirror).
+  Every runner's jobs get `gitlab-runner/crates.sh` as their `pre_build_script` once `pin.yaml`'s `crates_cache` (the
+  dev stack's output, tacplus-dev/cloud#136) is pinned (#83): a probe of the crates.io proxy, its replacement of
+  crates-io in the job's Cargo config on an answer, crates.io otherwise. Gap: `crates_cache` is empty (a no-op) until
+  the dev stack's output is copied in, so no job uses the proxy yet; a Dockerfile's `RUN cargo` under BuildKit never
+  does (PROPOSALS.md).
 - **Target (#7):** tacplus-dev/cloud's cluster `dev` (us-central1-a) in the project `tacplus-dev` (seabeam.net), as
   `cluster-admin-pipeline@tacplus-dev.iam.gserviceaccount.com`; seatrials' deploy account and the runners' token
   secrets (`gitlab-runner-build`, `gitlab-runner-control`, version 1; `gitlab-runner-infra`, #25, made and
