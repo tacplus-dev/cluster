@@ -1,13 +1,19 @@
 # State: cluster
 
-Overwritten to stay current (loopers and agents). Last updated: 2026-12-01 by the looper (#87).
+Overwritten to stay current (loopers and agents). Last updated: 2026-12-02 by the looper (#88).
 
 - **Version / line:** unreleased (main); no tacplus floor (shell and yq, no tacplus build). CI image
   `ghcr.io/tacplus-dev/tacplus/build:2.6` (#12; tacplus' latest line); `build.lock` and `gitlab-runner/pin.yaml`'s
   `job:` pin its rebuild 20261129-d295f75 by that dated tag (#76; 20261128-336b3fa since #71, 20261128-7319ce5 since #69, 20261126-57a6521 since #66), never the moving `build:2.6` (#54).
   The runners run `job:` through tacplus-dev/cloud's pull-through cache of ghcr.io (#81, cloud#134: `pin.yaml`'s
-  `ghcr_cache`, `us-central1-docker.pkg.dev/tacplus-dev/ghcr/<path>@<digest>`), never through the Cloud NAT; jobs
-  naming their own `image:` still pull it from ghcr.io (PROPOSALS.md: a containerd mirror).
+  `ghcr_cache`, `us-central1-docker.pkg.dev/tacplus-dev/ghcr/<path>@<digest>`), never through the Cloud NAT; and
+  since #88 so do the images the pipelines name themselves (`image:`, `services:`): the MutatingAdmissionPolicy
+  `ci-ghcr-cache` (Kubernetes 1.36's v1) rewrites every pod's `ghcr.io/<path>[:tag][@digest]` in `ci` to the cache's,
+  any other image and `CI_JOB_IMAGE` untouched, run on envtest's kube-apiserver 1.36 by `tests/admission_test.sh`.
+  Gap: the cluster's version is not recorded here; the policy needs 1.36 (REGULAR's default since 2026-10), and a
+  cluster below it fails the plan's server-side diff, so nothing applies until it is upgraded. Unverified until the
+  hub re-pins past it: a job's own ghcr.io image pulled from the cache on a node. deploymentproxy's image (its own
+  namespace) still comes from ghcr.io (PROPOSALS.md).
   Every runner's jobs get `gitlab-runner/crates.sh` as their `pre_build_script` once `pin.yaml`'s `crates_cache` (the
   dev stack's output, tacplus-dev/cloud#136) is pinned (#83): a probe of the crates.io proxy, its replacement of
   crates-io in the job's Cargo config on an answer, crates.io otherwise. Gap: `crates_cache` is empty (a no-op) until
