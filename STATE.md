@@ -116,9 +116,11 @@ root without a writable emptyDir where GitLab Runner writes); a way back with no
   `infra` (59271051, #25; registered by cloud's `gitlab` stack, cloud#64) carries cloud's and cluster's pipelines since
   the switch-over (cloud#66): cluster pipelines 3072054740 (applied `infra`) and 3072736343 (green through `apply`, on
   `infra`), cloud pipeline 3072736206; the VM `cluster` runner 58534920 is paused, and tacplus-dev/cloud#11 removes the
-  VMs. `control` (58541761) is live since 2026-11-16 01:28Z (tacplus-dev/looper#84). `build` (58541760) stays paused:
-  rootless BuildKit is not in the build image yet (tacplus-dev/tacplus#315), and until it is the VM build runner takes
-  tacplus-dev/build's scheduled jobs. `kick` (#36; registered by cloud's `gitlab` stack, cloud#81) takes no job until
+  VMs. `control` (58541761) is live since 2026-11-16 01:28Z (tacplus-dev/looper#84). `build` (58541760) stays paused
+  until the hub unpauses it in GitLab (README, What the hub does, 7); until then the VM build runner takes
+  tacplus-dev/build's scheduled jobs. Rootless BuildKit is in the build image main pins (20261129-d295f75 is past
+  a08eff03, tacplus-dev/tacplus#315, closed 2026-12-01), but the GitLab build jobs' cache variables (the `ci` bucket and
+  registry) and `security_opt` on cloud's `jobs.build` are not wired up yet (#315's closing comment). `kick` (#36; registered by cloud's `gitlab` stack, cloud#81) takes no job until
   the hub re-pins to a commit with it and tacplus-dev/looper#197 tags `.control` (the kicker, the plan) `arm64, kick`;
   that its token's version 1 is readable is cloud#81's, unverified here (until it is, `apply` fails after the rest,
   at `runner-tokens`). `build-report` (#42; registered by cloud's `gitlab` stack, cloud#93, landed 2026-11-23 as 1d87fd9) takes no job
@@ -202,6 +204,8 @@ root without a writable emptyDir where GitLab Runner writes); a way back with no
   the hub's re-pin to 90ab128 or later (cloud's stacks with the `build-light` runner's registration and token
   applied, cloud 94a505d, a7871d3), for build's `pending`, `plan` and reports (tagged `arm64, build-light` in
   looper since b1dbfe4) off the build runner's slots (the runner landed as 8f3a385);
-  tacplus-dev/tacplus#315 (rootless BuildKit in the build image), for unpausing the in-cluster `build`
-  runner 58541760 only; tacplus-dev/looper#190 (looper-scan leaving vendored paths out of Trivy's config scan), for
+  the hub unpausing the in-cluster `build` runner 58541760 in GitLab (README, What the hub does, 7; rootless BuildKit
+  is in the build image; the GitLab build jobs' cache variables and cloud's `jobs.build` `security_opt` are not wired
+  up yet, see Known gaps), for build's scheduled jobs off the VM build runner;
+  tacplus-dev/looper#190 (looper-scan leaving vendored paths out of Trivy's config scan), for
   a green nightly (#33). Nothing else in this repository waits.
