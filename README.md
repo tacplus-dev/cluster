@@ -39,7 +39,7 @@ by Jody 2026-11-02).
 - **CI in the cluster** (the namespace `ci`): GitLab Runner with the Kubernetes executor, one runner for builds
   (spot pool), one, `build-report`, for report builds a land's build preempts (spot pool, #42), one, `nightly`, for the nightly
   security fan-out, between the two (spot pool, #46), one for control work (normal pool, its overflow on the looper pool, #47), one, `kick`, for the looper's kicker and plan alone (normal pool,
-  #36), one, `build-light`, for tacplus-dev/build's pending, plan and report jobs (normal pool, #51) and one, `infra`, for the cloud, cluster and deploy pipelines (normal pool, its overflow on the looper pool, #68, protected refs only), registered to the tacplus-dev group ([CI in the cluster](#ci-in-the-cluster)).
+  #36), one, `manager`, for the looper's managers alone (normal pool, its overflow on the looper pool, #60), one, `build-light`, for tacplus-dev/build's pending, plan and report jobs (normal pool, #51) and one, `infra`, for the cloud, cluster and deploy pipelines (normal pool, its overflow on the looper pool, #68, protected refs only), registered to the tacplus-dev group ([CI in the cluster](#ci-in-the-cluster)).
 - **Cluster-scoped objects a fleet's chart needs** (CRDs, ClusterRoles), and only from here. One so far, kernel's
   TokenReview right (above, #67); the render has no general place for others until a fleet needs one (PROPOSALS.md).
 
@@ -63,7 +63,7 @@ subject is the User `<account>@<project>.iam.gserviceaccount.com`.
 | `gitlab-runner/pin.yaml` | GitLab Runner's chart (version, archive digest) and its images, the runner's, the helper's and the jobs' default, by digest; tacplus-dev/cloud's caches the jobs use (`ghcr_cache`, `crates_cache`); the runner's and the helper's recipe (`build:`, ours: [Our GitLab Runner images](#our-gitlab-runner-images)). |
 | `gitlab-runner/release/` | The chart as fetched (`gitlab-runner/fetch.sh`), with its `SHA256SUMS`. Never edited. |
 | `gitlab-runner/values.yaml` | The chart's values every runner shares: the runner manager's pod, its Role in `ci`, its placement. |
-| `gitlab-runner/runners/<runner>.yaml` | One runner each (`build`, `build-light`, `build-report`, `control`, `infra`, `kick`, `nightly`): its tags, whether it takes protected refs only, its token's Secret Manager version, its jobs' `config.toml`. |
+| `gitlab-runner/runners/<runner>.yaml` | One runner each (`build`, `build-light`, `build-report`, `control`, `infra`, `kick`, `manager`, `nightly`): its tags, whether it takes protected refs only, its token's Secret Manager version, its jobs' `config.toml`. |
 | `gitlab-runner/crates.sh` | Every runner's `pre_build_script` (`render.sh` puts it in): the job's crates through tacplus-dev/cloud's crates.io proxy, from crates.io when it does not answer ([CI in the cluster](#ci-in-the-cluster)). |
 | `render.sh` | The render: `out/00-deploymentproxy.yaml`, `out/05-storage.yaml` (the default StorageClass, Hyperdisk Balanced: what C4A nodes attach), `out/06-kernel-tokenreview.yaml` (kernel's TokenReview ClusterRole, #67), `out/10-deployment-<name>.yaml` for each entry, `out/20-ci.yaml`. |
 | `ci/gitlab-project.gitlab-ci.yml` | The GitLab project's `.gitlab-ci.yml`, with `CLUSTER_COMMIT` set (`ci/pin.sh`). |
@@ -206,7 +206,7 @@ Before the first pipeline:
    created in GitLab as a **group runner of tacplus-dev** with its `tacplus.tags`, "run untagged jobs" off and, where
    its file says `tacplus.protected: true` (`infra`), protected refs only (the access level `ref_protected`), its
    authentication token (`glrt-...`) stored as the version of the Secret Manager secret its `tacplus.token` names
-   (`gitlab-runner-build`, `gitlab-runner-build-light`, `gitlab-runner-build-report`, `gitlab-runner-control`, `gitlab-runner-infra`, `gitlab-runner-kick` and `gitlab-runner-nightly` in `tacplus-dev`, version 1: tacplus-dev/cloud's
+   (`gitlab-runner-build`, `gitlab-runner-build-light`, `gitlab-runner-build-report`, `gitlab-runner-control`, `gitlab-runner-infra`, `gitlab-runner-kick`, `gitlab-runner-manager` and `gitlab-runner-nightly` in `tacplus-dev`, version 1: tacplus-dev/cloud's
    `dev` stack makes them), and `cluster-admin-pipeline` allowed to read those secrets
    (`roles/secretmanager.secretAccessor` on each). The runners are GitLab's
    58541760 (`build`) and 58541761 (`control`), registered paused (#18), and `infra`, which tacplus-dev/cloud's
@@ -219,10 +219,13 @@ Before the first pipeline:
    `apply` has run the runner, and `BUILD_POOL_NODES` to the spot pool's nodes whenever that changes
    (tacplus-dev/looper#209); and `build-light` (#51), registered and written the same way (tacplus-dev/cloud#100),
    unpaused (no job carries `build-light` until tacplus-dev/looper's `ci/build.gitlab-ci.yml` tags pending, plan and
-   the reports so and tacplus-dev/cloud bumps its copy, once `apply` has run the runner); and `nightly` (#46), tags
+   the reports so and tacplus-dev/cloud bumps its copy, once `apply` has run the runner); `nightly` (#46), tags
    `arm64, build-nightly`, registered and written the same way (tacplus-dev/cloud#116, its token as
    `gitlab-runner-nightly`'s version 1), unpaused (no job carries `build-nightly` until tacplus-dev/build's
-   `BUILD_NIGHTLY_TAGS` is `arm64, build-nightly`, tacplus-dev/looper#220, once `apply` has run the runner);
+   `BUILD_NIGHTLY_TAGS` is `arm64, build-nightly`, tacplus-dev/looper#220, once `apply` has run the runner); and
+   `manager` (#60), registered and written the same way (tacplus-dev/cloud#106), before the render that runs it (#51's
+   lesson: an apply whose runner has no token's secret fails), no job carrying `manager` until tacplus-dev/looper#236
+   tags its managers so, once `apply` has run the runner;
    tacplus-dev/build's scheduled jobs need
    `build` unpaused once `apply` has written its token. A new token is a new version
    and a pull request moving `tacplus.token` to it. Until every runner's version is readable, `apply` fails after
@@ -315,12 +318,13 @@ Docker-in-Docker here (`ci-pods` refuses a privileged pod).
 | `build` | `arm64`, `build` | the spot pool only: node selector `spot=true`, toleration `spot=true:NoSchedule` | CPU 1 / 3, memory 4Gi / 8Gi | CPU 3500m, memory 12Gi (a c4a-standard-4) |
 | `build-report` | `arm64`, `build-report` (tacplus-dev/build's report builds: every build but a manager's land, `BUILD_REPORT_TAGS`; #42) | as `build`, at the PriorityClass `build-report`: a land's build preempts them | as `build` | as `build` |
 | `nightly` | `arm64`, `build-nightly` (tacplus-dev/build's nightly, its security fan-out above all: `BUILD_NIGHTLY_TAGS`; #46) | as `build`, at the PriorityClass `build-nightly`: it preempts a report build, a land's build preempts it | as `build` | as `build` (a nightly's CodeQL asks 3500m / 12Gi, tacplus-dev/looper#189) |
-| `control` | `arm64`, `control` (the looper's reports, managers, scans) | at the PriorityClass `control-job`: `infra`'s and `kick`'s jobs preempt them (#49); the normal pool, its overflow on the looper pool (#47): a toleration `looper=true:NoSchedule` and a preferred node affinity for nodes without `looper=true`; no spot toleration, a required node affinity refusing `spot=true` and `cloud.google.com/gke-spot=true` | CPU 150m / 1, memory 512Mi / 2Gi | CPU 1500m, memory 4Gi |
+| `control` | `arm64`, `control` (the looper's reports, scans; its managers have `manager`, #60) | at the PriorityClass `control-job`: `infra`'s and `kick`'s jobs preempt them (#49); the normal pool, its overflow on the looper pool (#47): a toleration `looper=true:NoSchedule` and a preferred node affinity for nodes without `looper=true`; no spot toleration, a required node affinity refusing `spot=true` and `cloud.google.com/gke-spot=true` | CPU 150m / 1, memory 512Mi / 2Gi | CPU 1500m, memory 4Gi |
 | `infra` | `cloud`, `cluster`, `deploy` (tacplus-dev/cloud's, this pipeline, fleet-seatrials' deploy), **protected refs only** | as `control`: the normal pool, its overflow on the looper pool (#68: on 2026-11-27 cloud's jobs timed out Pending on the normal nodes beside seatrials' pods), waiting up to 15 minutes (`poll_timeout`) for a node from 0 | CPU 500m / 1500m, memory 1Gi / 4Gi | CPU 1500m, memory 4Gi |
 | `kick` | `arm64`, `kick` (the looper's kicker and plan, its `.control` jobs; #36) | the normal pool only: as `control`, without the looper toleration | CPU 50m / 1, memory 256Mi / 2Gi (the looper's `.control` requests, #39) | CPU 1500m, memory 4Gi |
+| `manager` | `arm64`, `manager` (the looper's managers, its `.manager` jobs: tacplus-dev/looper#236; #60), never `control`, which would fill its slots with reports | as `control`, at no PriorityClass (0): `infra`'s and `kick`'s jobs never preempt them | CPU 250m / 1, memory 256Mi / 2Gi (a manager's, tacplus-dev/looper#229) | CPU 1500m, memory 4Gi |
 | `build-light` | `arm64`, `build-light` (tacplus-dev/build's `pending`, `plan`, `report-pass` and `report-fail`: `looper-build` in the looper image, seconds to a minute; #51), never `build`, which would bring the gates and security jobs here | the normal pool only: as `control`, without the looper toleration | as `kick` | as `kick` |
 
-**How many jobs at once** (`concurrent`): `infra` 4, `kick` 2 and `build-light` 4, fixed; `nightly` 4, fixed, half
+**How many jobs at once** (`concurrent`): `infra` 4, `kick` 2, `build-light` 4 and `manager` 8, fixed; `nightly` 4, fixed, half
 the spot pool's room (#46: the nightly runs a few repositories at a time and leaves the rest of the pool to the report
 builds it would otherwise evict all night; the render refuses it beyond the room); `build` and `build-report` each as many as
 the spot pool holds of its largest job (`concurrent: pool`, #41), which `render.sh` counts from
@@ -330,19 +334,23 @@ the job's ceilings (a tacplus gate raises its requests to them, 3500m / 12Gi) an
 counting the defaults, 3 a node, would over-commit whole-node gates). Each counts the whole pool, since a land's build
 preempts a report build (#42). `tests/spot_pool_test.sh` holds the machine type and `max_nodes` to tacplus-dev/cloud's
 stacks/dev on cloud's main, so a larger pool there turns this repository's gates red until `spot-pool.yaml` follows,
-and the count with it. `control` as many as the normal pool has
+and the count with it. `manager` 8 (#60): the peak #60 saw (7 managers at once, 2026-11-24) and a spare, not one a
+repository with a manager (31), since most managers idle out; its jobs, like `control`'s, prefer the normal pool and
+overflow onto the looper pool, so `render.sh` counts them first, in the normal pool's room as many as it holds (4 of
+300m with the helper today) and the rest in the looper pool's at its max nodes, says in the render how many the normal
+pool holds, and refuses a count the two cannot hold. `control` as many as the normal pool has
 room for (`concurrent: pool`, #36), which `render.sh` counts from `gitlab-runner/pool.yaml` (its nodes, a node's
 allocatable, a reserve for kube-system and the deployments' pods) less every runner manager, deploymentproxy and
-`infra`'s, `kick`'s and `build-light`'s jobs at their full concurrent, by each job pod's default requests (job and
-helper) in CPU and memory (1390m: `build-report`'s manager took 50m, #42, `build-light`'s manager and four jobs
-450m, #51, and `nightly`'s manager 50m, #46), plus the looper pool's room at its max nodes less each node's daemonsets (#47: 2 x (1930m - 400m)), less
-the room of the looper's managers, which ask more than a report (#53: `managers`, 4 x 250m): 3450m, 17 jobs of 200m,
-CPU the bound. Its jobs fill the
+`infra`'s (a protected runner's, counted whole here though they overflow too, #68), `kick`'s and `build-light`'s jobs at their full concurrent, by each job pod's default requests (job and
+helper) in CPU and memory (1340m: `build-report`'s manager took 50m, #42, `build-light`'s manager and four jobs
+450m, #51, `nightly`'s manager 50m, #46, and `manager`'s manager 50m, #60), plus the looper pool's room at its max
+nodes less each node's daemonsets (#47: 2 x (1930m - 400m)), less `manager`'s 8 jobs (#60, in place of #53's reserve
+of 4 x 250m): 2000m, 10 jobs of 200m, CPU the bound (25 once the looper pool's max is 4, #61). Its jobs fill the
 normal nodes first; the ones that do not fit pend, which is what makes the cluster autoscaler add a looper node, and
 it removes the node once its jobs end, back to 0; a job waits up to 15 minutes (`poll_timeout`) for its pod to start.
 The render refuses runners the pool cannot hold. `control`'s defaults are a report's
-(tacplus-dev/looper#165; 150m, the recap's p90 of 139m and ~8%, #53), the kind most of its jobs are; the managers,
-which ask more, have the room `managers` holds; any other job that raises its own is not counted. A larger pool, or a measured reserve, is a change to `gitlab-runner/pool.yaml`, and the count follows.
+(tacplus-dev/looper#165; 150m, the recap's p90 of 139m and ~8%, #53), the kind most of its jobs are; the managers
+have `manager`'s slots (#60); any other job that raises its own is not counted. A larger pool, or a measured reserve, is a change to `gitlab-runner/pool.yaml`, and the count follows.
 
 A job raises its own with GitLab's variables (`KUBERNETES_CPU_REQUEST`, `KUBERNETES_MEMORY_LIMIT` and the rest) up
 to the ceiling; the helper container has its own small defaults. It may override nothing else: not its node
@@ -471,7 +479,7 @@ now pass), then `UPDATE=1 tests/render_test.sh`. The land's gates build it again
 agree. Then remove the `security-exceptions.yaml` entries the `security` job lists as needed by no finding.
 
 **Moving jobs over** is tacplus-dev/looper's (tacplus-dev/looper#84): a job moves here by switching its tags to
-`arm64, control`, `arm64, kick` (the kicker and the plan, #36), `arm64, build`, `arm64, build-report` (report
+`arm64, control`, `arm64, kick` (the kicker and the plan, #36), `arm64, manager` (the managers, #60), `arm64, build`, `arm64, build-report` (report
 builds, #42), `arm64, build-nightly` (the nightly, #46) or `arm64, build-light` (build's pending, plan and reports, #51), these runners' own; no in-cluster
 runner holds a VM runner's tag (`autoscale`, `autoscale-16`, `gce`; `ci/policy.sh` refuses one), so a job still
 tagged for the VMs never lands here (#13). The
