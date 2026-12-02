@@ -90,7 +90,7 @@ that commit (it is public: no credential).
 
 | Job | When | What |
 |---|---|---|
-| `render` | every push and merge request | Builds or fetches the pinned tools (`ci/tools.sh`: yq, kubeconform, helm, crane, kubectl, gke-gcloud-auth-plugin, gitleaks), checks the project's `.gitlab-ci.yml` is this repository's with only `CLUSTER_COMMIT` set (`ci/pin.sh --check`), renders into `out/`. |
+| `render` | every push and merge request | Builds or fetches the pinned tools (`ci/tools.sh`: yq, kubeconform, helm, crane, kubectl, gke-gcloud-auth-plugin, gitleaks, and envtest's kube-apiserver and etcd for `tests/admission_test.sh`), checks the project's `.gitlab-ci.yml` is this repository's with only `CLUSTER_COMMIT` set (`ci/pin.sh --check`), renders into `out/`. |
 | `runner-images` | every push and merge request, and the nightly schedule | Our GitLab Runner runner and helper images ([below](#our-gitlab-runner-images), `ci/runner-images.sh`), refused unless each is `gitlab-runner/pin.yaml`'s digest. On main, as `cluster-admin-pipeline`: an image `ci-images` has is pulled, any other built and pushed. Its images are the artifact `src/images/` the `security` job scans; `plan` waits for it. |
 | `validate` | every push and merge request | kubeconform and `ci/policy.sh` on `out/`, `deploymentproxy/release` against its release and `gitlab-runner/release` against its chart and images (each `fetch.sh --check`), the tests. |
 | `security` | every pipeline: every push and merge request, and the nightly schedule | The security checks (below). Fails the pipeline on a secret or an unaccepted HIGH or CRITICAL finding with a fix in what ships (CI tooling's are reported, never failing); `plan`, so `apply`, waits for it. Its report is the artifact `src/security/`. |
@@ -291,8 +291,18 @@ The chart is pinned by the SHA-256 of its archive, and the runner, helper and de
 (`job:`), run through tacplus-dev/cloud's pull-through cache of ghcr.io (`ghcr_cache:`, the dev stack's output
 `ghcr_cache`, tacplus-dev/cloud#134): `ghcr.io/<path>@sha256:<d>` as `<ghcr_cache>/<path>@sha256:<d>`, the same
 manifest from an Artifact Registry remote repository the nodes reach over Private Google Access, so a job pod on a
-fresh spot node never pulls its 2–3 GiB through the Cloud NAT (#81). A job naming its own `image:` pulls what it
-names. The jobs' pull policy is left as it is: GitLab Runner sets one for all of a job's images, by tag or by
+fresh spot node never pulls its 2–3 GiB through the Cloud NAT (#81). The images the pipelines name themselves (each
+repository's `image:` and `services:`, `build.lock`'s, tacplus-dev/build's generated CI) go the same way, with no
+repository's reference changed (#88): the cluster's MutatingAdmissionPolicy `ci-ghcr-cache` rewrites every pod's
+container and init container image in `ci` from `ghcr.io/<path>[:tag][@digest]` to `<ghcr_cache>/<path>[:tag][@digest]`
+before the kubelet pulls it, and leaves any other image, and what a job reads itself (`CI_JOB_IMAGE`, which the
+security job's Trivy pulls from ghcr.io anonymously), as it is. GKE's containerd mirror of ghcr.io would not do: it
+gives a mirror no credential, and the cache admits no anonymous read (tacplus-dev/cloud#134). A tag through the
+cache is ghcr.io's as of at most an hour ago (Artifact Registry refreshes a tag older than that from upstream); a
+digest is the same manifest. The policy is Kubernetes 1.36's v1 API (the cluster's release channel, REGULAR, has
+defaulted to 1.36 since 2026-10): a cluster that does not serve it fails the plan's server-side diff, before anything
+is applied, and
+`tests/admission_test.sh` runs it on a 1.36 API server (envtest's, `ci/tools.sh`). The jobs' pull policy is left as it is: GitLab Runner sets one for all of a job's images, by tag or by
 digest, so `if-not-present` would keep a stale image under a moving tag; under `always` a node that holds the
 image's layers fetches only its manifest again (containerd skips the blobs it has).
 
@@ -422,7 +432,7 @@ keeps it so, never preempting, `control`'s jobs at it and no other runner's.
   privilege escalation. uid 1000 has no home in the job image, so every runner gives each job `HOME=/tmp/home`, an
   emptyDir (#20). Besides the policy on the render, the cluster itself refuses any pod in `ci` that is privileged, has
   a host path, the host's network, PID or IPC, a host port or an added capability (the admission policy
-  `ci-pods`), whoever creates it.
+  `ci-pods`, run on an API server by `tests/admission_test.sh`), whoever creates it.
 - **Namespace-scoped RBAC.** Each runner's service account holds a Role in `ci` only, with what the Kubernetes
   executor needs (pods, their exec, attach and logs, secrets, services, service accounts read, events read), every
   verb named. No ClusterRole, no ClusterRoleBinding.
@@ -543,7 +553,7 @@ job (`ci/security.sh`) runs in every pipeline, so on every push and merge reques
 | Tool | On |
 |---|---|
 | OSV-Scanner | the tree's dependency manifests and lock files (none today: shell and YAML) |
-| `govulncheck -mode=binary` | every pinned tool binary the pipeline runs, `bin/`: yq, kubeconform, helm, crane, kubectl, gke-gcloud-auth-plugin, gitleaks, osv-scanner, govulncheck, trivy |
+| `govulncheck -mode=binary` | every pinned tool binary the pipeline runs, `bin/`: yq, kubeconform, helm, crane, kubectl, gke-gcloud-auth-plugin, gitleaks, kube-apiserver, etcd, osv-scanner, govulncheck, trivy |
 | gitleaks | the tree, and every commit of its history (the job fetches it whole) |
 | Trivy | the CI image the jobs run in (`CI_JOB_IMAGE`, `ghcr.io/tacplus-dev/tacplus/build:2.6`), for the runner's platform; and each image the commit deploys, by the digest its pin names, for linux/arm64 (the cluster's): `gitlab-runner/pin.yaml`'s `runner`, `helper` and `job`, `deploymentproxy/pin.yaml`'s `image` (#9); our runner and helper images from the `runner-images` job's OCI layouts (`SECURITY_IMAGES`), each its pinned digest, so this job needs no credential for the private registry (#21) |
 

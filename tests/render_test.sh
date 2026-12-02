@@ -6,7 +6,8 @@
 # tests/fixtures/render/out/ (one file for deploymentproxy, the storage, kernel's TokenReview ClusterRole, one per
 # deployment, one for ci); kernel's ClusterRole creates tokenreviews and nothing else, and each deployment binds it
 # to its own service account kernel alone, nothing naming system:auth-delegator (#67); the images are pinned by
-# digest (deploymentproxy's, and the runners' and their jobs' in ci); deploymentproxy runs as its image's user,
+# digest (deploymentproxy's, and the runners' and their jobs' in ci), none in ci pulled from ghcr.io, and ci's
+# MutatingAdmissionPolicy ci-ghcr-cache rewriting ghcr.io to pin.yaml's ghcr_cache, bound to ci alone (#88); deploymentproxy runs as its image's user,
 # named, and with a CPU limit, the rest of its Deployment the release's; ci's RBAC is in ci only; build jobs select and
 # tolerate the spot pool and control and infra jobs never; each runner's jobs have HOME on an emptyDir;
 # each runner has a CPU limit and a read-only root filesystem, /tmp, its home and config on emptyDirs (#37); each runner's
@@ -100,7 +101,14 @@ cache=$(yq '.ghcr_cache' "$runner_pin") job=$(yq '.job' "$runner_pin")
   ok "pin.yaml's job image is ghcr.io's, and ghcr_cache tacplus-dev/cloud's cache of it" || fail "pin.yaml's ghcr_cache [$cache], job [$job]"
 [ "$jobs" = "$cache/${job#ghcr.io/} $(yq '.helper' "$runner_pin")" ] &&
   ok "every runner's jobs default to the pinned job image through the ghcr.io cache, with the pinned helper, by digest" || fail "the jobs' images are [$jobs]"
-! grep -q 'ghcr\.io/' "$ci" && ok "nothing in ci's render pulls from ghcr.io" || fail "ci's render names ghcr.io: $(grep -n 'ghcr\.io/' "$ci" | head -3)"
+! grep -nE '^[[:space:]]*(- )?(image|helper_image)[[:space:]]*[:=]' "$ci" | grep -q 'ghcr\.io/' && ok "no image in ci's render is pulled from ghcr.io" ||
+  fail "ci's render pulls from ghcr.io: $(grep -nE '^[[:space:]]*(- )?(image|helper_image)[[:space:]]*[:=]' "$ci" | grep 'ghcr\.io/' | head -3)"
+# The images the pipelines name themselves, rewritten in ci by the MutatingAdmissionPolicy ci-ghcr-cache to the same
+# cache (#88; tests/admission_test.sh runs it on an API server), ci's alone.
+map=$(yq 'select(.kind == "MutatingAdmissionPolicy" and .metadata.name == "ci-ghcr-cache") | .spec.mutations[0].applyConfiguration.expression' "$ci")
+[ "$(grep -o '"[^"]*/" + c.image.substring(8)' <<< "$map" | sort -u)" = "\"$cache/\" + c.image.substring(8)" ] &&
+  [ "$(yq 'select(.kind == "MutatingAdmissionPolicyBinding") | .spec.policyName + " " + .spec.matchResources.namespaceSelector.matchLabels."kubernetes.io/metadata.name"' "$ci")" = "ci-ghcr-cache ci" ] &&
+  ok "ci's pods' ghcr.io images are rewritten to pin.yaml's ghcr_cache, in ci alone" || fail "ci-ghcr-cache: [$map]"
 ! grep -qiE 'image.*:latest|latest@' "$ci" && ok "nothing in ci's render names latest" || fail "ci's render names latest"
 [ "$(yq ea '[select(.kind == "ClusterRole" or .kind == "ClusterRoleBinding")] | length' "$ci")" = 0 ] &&
   [ "$(yq ea '[select(.kind == "Role" or .kind == "RoleBinding") | .metadata.namespace] | unique | join(" ")' "$ci")" = ci ] &&

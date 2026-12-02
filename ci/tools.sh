@@ -15,6 +15,7 @@
 #   bin/gke-gcloud-auth-plugin  kubectl's credentials for GKE (ci_kube)
 #   bin/gitleaks                the security job, tests/security_test.sh
 #   bin/crane                   ci/runner-images.sh: our GitLab Runner images, assembled and pushed
+#   bin/kube-apiserver bin/etcd tests/admission_test.sh: ci's admission policies on a real API server (#88)
 #   with `security`, the security job's scanners as well:
 #   bin/osv-scanner bin/govulncheck bin/trivy
 #
@@ -53,6 +54,12 @@ gke_plugin_version=0.5.21
 gke_plugin_build=20261030071842
 gke_plugin_sha256_amd64=b8d3bf3ebce3aff0146d85457146869ea66da7dc62d291e176cb88b6e73dd452
 gke_plugin_sha256_arm64=773ce0d886108cc47d19816449948b4187bc2b54bb26ec55729e2f34e3f45dcc
+# kube-apiserver and etcd as envtest ships them (kubernetes-sigs/controller-tools' envtest release), at 1.36, the
+# cluster's release channel's (REGULAR's) default since 2026-10 and the first minor serving MutatingAdmissionPolicy as
+# v1 (#88).
+envtest_version=v1.36.2
+envtest_sha256_amd64=5e99f4eef3d6f9d4dd063730299f708c98da8801f2f14d8fc762cb354f30c332
+envtest_sha256_arm64=d5eebb129f149a68f8b7bbd7b4c8e51a19f280b3bda1743c94de27f82da78d2e
 
 case ${1:-} in "") security=no ;; security) security=yes ;; *) echo "usage: ci/tools.sh [security]" >&2; exit 2 ;; esac
 case $(uname -m) in
@@ -96,6 +103,10 @@ fetch "https://dl.google.com/dl/cloudsdk/channels/rapid/components/google-cloud-
   "$(sha gke_plugin)" "$t/plugin.tar.gz"
 tar -xzf "$t/plugin.tar.gz" -C "$t" bin/gke-gcloud-auth-plugin
 install -m 0755 "$t/bin/gke-gcloud-auth-plugin" "$here/bin/gke-gcloud-auth-plugin"
+fetch "https://github.com/kubernetes-sigs/controller-tools/releases/download/envtest-$envtest_version/envtest-$envtest_version-linux-$arch.tar.gz" \
+  "$(sha envtest)" "$t/envtest.tar.gz"
+tar -xzf "$t/envtest.tar.gz" -C "$t" controller-tools/envtest/kube-apiserver controller-tools/envtest/etcd
+install -m 0755 "$t/controller-tools/envtest/kube-apiserver" "$t/controller-tools/envtest/etcd" "$here/bin/"
 if [ "$security" = yes ]; then
   for g in "${security_go_tools[@]}"; do go_tool "$g"; done
 fi

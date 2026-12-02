@@ -24,7 +24,8 @@
 #                               deploymentproxy, CRDs, ClusterRoles and ClusterRoleBindings.
 #   20-ci.yaml                  namespaced objects only in ci, and only service accounts, ConfigMaps, NetworkPolicies,
 #                               Roles, RoleBindings and Deployments; cluster-scoped, only the Namespace ci, the
-#                               admission policy ci-pods, the runner managers' PriorityClass ci-runner-manager, a
+#                               admission policies ci-pods and ci-ghcr-cache (#88), the runner managers'
+#                               PriorityClass ci-runner-manager, a
 #                               land's build's build, the nightly's build-nightly, the report builds' build-report
 #                               and control's jobs' control-job (no ClusterRole, no ClusterRoleBinding): every
 #                               manager runs at ci-runner-manager, and it is above the jobs (and build's), preempts
@@ -362,12 +363,14 @@ for b in "${files[@]##*/}"; do
             [ "$name" = ci ] || breach "$b: the Namespace $name, not ci" ;;
           ValidatingAdmissionPolicy|ValidatingAdmissionPolicyBinding)
             [ "$name" = ci-pods ] || breach "$b: the $kind $name, not ci-pods" ;;
+          MutatingAdmissionPolicy|MutatingAdmissionPolicyBinding)
+            [ "$name" = ci-ghcr-cache ] || breach "$b: the $kind $name, not ci-ghcr-cache" ;;
           PriorityClass)
             [[ " ci-runner-manager build build-nightly build-report control-job " == *" $name "* ]] ||
               breach "$b: the PriorityClass $name, not ci-runner-manager, build, build-nightly, build-report or control-job" ;;
           ServiceAccount|ConfigMap|NetworkPolicy|Role|RoleBinding|Deployment)
             [ "$ns" = ci ] || breach "$b: $kind $name in [$ns], not ci" ;;
-          *) breach "$b: $kind $name: ci holds only its Namespace, its admission policy, the runner managers', the spot pool's and control's PriorityClasses, and service accounts, ConfigMaps, NetworkPolicies, Roles, RoleBindings and Deployments in ci" ;;
+          *) breach "$b: $kind $name: ci holds only its Namespace, its admission policies, the runner managers', the spot pool's and control's PriorityClasses, and service accounts, ConfigMaps, NetworkPolicies, Roles, RoleBindings and Deployments in ci" ;;
         esac
         case $kind in
           Role)
