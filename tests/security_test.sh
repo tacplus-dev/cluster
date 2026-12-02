@@ -13,7 +13,10 @@
 # passes, its scope tooling, listed in the summary's "CI tooling (reported, never failing)", and an exception still
 # accepts it; the CI image deployed as a pin's job image too fails there, shipped; an expired exception fails the
 # job, with or without its finding, a tooling one's too, and so does an entry with a field missing or one it does
-# not have, or a tool that cannot run; a finding without a fix, or below HIGH, passes.
+# not have, or a tool that cannot run; a finding without a fix, or below HIGH, passes. Trivy's config checks scan
+# the render the tree holds (tests/fixtures/render/out/) and never the vendored releases (#33): a runner there with a
+# writable root fails as KSV-0014 (HIGH), even with KSV-0014 accepted on the chart's template, and a tree with no
+# render fails.
 # This repository's own files hold no secret, and its security-exceptions.yaml reads, no KSV- entry in every file. OSV-Scanner, govulncheck
 # and Trivy are stubs (tests/stub/security: they need the network and their databases). Needs bash, git, jq, tar,
 # openssl and gitleaks (ci/tools.sh builds it into bin/).
@@ -36,11 +39,14 @@ earlier=$(date -u -d '-1 day' +%Y-%m-%d)
 # A token gitleaks finds (github-pat), made here, so that this file holds none.
 token=ghp_$(openssl rand -base64 64 | tr -dc 'A-Za-z0-9' | head -c 36)
 
-# repo: a fresh repository in $work/repo, one commit of a deployments file; and no stub reports.
+# repo: a fresh repository in $work/repo, one commit of a deployments file, its render and a vendored chart's
+# template; and no stub reports.
 repo() {
-  rm -rf "$work/repo" "$SSTUB" && mkdir -p "$work/repo" "$SSTUB"
+  rm -rf "$work/repo" "$SSTUB" && mkdir -p "$work/repo/tests/fixtures/render/out" "$work/repo/gitlab-runner/release/templates" "$SSTUB"
   git -C "$work/repo" init -q
   printf 'deployments:\n  - name: alpha\n' > "$work/repo/deployments.yaml"
+  printf 'apiVersion: v1\nkind: Namespace\nmetadata:\n  name: ci\n' > "$work/repo/tests/fixtures/render/out/20-ci.yaml"
+  printf 'apiVersion: apps/v1\nkind: Deployment\n' > "$work/repo/gitlab-runner/release/templates/deployment.yaml"
   commit "a deployment"
 }
 commit() { git -C "$work/repo" add -A && git -C "$work/repo" -c user.name=t -c user.email=t@example.com commit -q -m "$1"; }
@@ -75,6 +81,34 @@ jq -e 'type == "array" and length == 0' "$work/security/findings.json" >/dev/nul
   ok "its JSON report: no finding, verdict pass" || fail "the clean tree's report: $(cat "$work/security/findings.json")"
 grep -q -- "image -q --scanners vuln --platform linux/[a-z0-9]* --format json -o .* $image\$" "$SSTUB/trivy.log" &&
   ok "Trivy scans the image, for this platform" || fail "trivy ran: $(cat "$SSTUB/trivy.log")"
+[ "$(grep -c '^trivy config ' "$SSTUB/trivy.log")" = 1 ] && grep -q -- '^trivy config .*/tests/fixtures/render/out$' "$SSTUB/trivy.log" &&
+  ! grep -q 'release' "$SSTUB/trivy.log" &&
+  ok "Trivy's config checks scan the render, not the vendored releases" || fail "trivy config ran: $(cat "$SSTUB/trivy.log")"
+
+# Trivy's config checks, on the render the tree holds (#33: scan what ships, the vendored releases left out).
+# config_finding ID SEVERITY: Trivy's config report of the render, ID failing on 20-ci.yaml's line 12, and one passing.
+config_finding() {
+  jq -nc '{Results: [{Target: "20-ci.yaml", Class: "config", Misconfigurations: [
+    {ID: $id, Title: "Root file system is not read-only", Severity: $sev, Status: "FAIL", CauseMetadata: {StartLine: 12, EndLine: 40}},
+    {ID: "KSV-0012", Title: "Runs as root user", Severity: "MEDIUM", Status: "PASS", CauseMetadata: {}}]}]}' \
+    --arg id "$1" --arg sev "$2" > "$SSTUB/trivy-config.json"
+}
+repo
+config_finding KSV-0014 HIGH
+fails "a runner in the render with a writable root" "KSV-0014"
+jq -e 'length == 1 and (.[0] | .tool == "trivy" and .kind == "misconfig" and .scope == "shipped" and .blocking and .severity == "HIGH"
+  and .where == "tests/fixtures/render/out/20-ci.yaml:12")' "$work/security/findings.json" >/dev/null &&
+  ok "Trivy's config finding names the render's file and line, its scope shipped; a passing check is no finding" ||
+  fail "the config finding: $(cat "$work/security/findings.json")"
+exceptions "$(entry KSV-0014 "$later")" "    where: gitlab-runner/release/templates/deployment.yaml"
+fails "the same, KSV-0014 accepted on the vendored chart's template only" "KSV-0014"
+exceptions "$(entry KSV-0014 "$later")" "    where: tests/fixtures/render/out/20-ci.yaml"
+passes "the same, accepted by an exception scoped to the render's file"
+config_finding KSV-0011 MEDIUM
+passes "a MEDIUM config finding in the render"
+repo
+git -C "$work/repo" rm -q -r tests && commit "no render"
+fails "a tree with no render" "no render"
 
 repo
 printf 'token: %s\n' "$token" > "$work/repo/notes.yaml" && commit "a planted secret"
@@ -158,7 +192,7 @@ grep -q 'Exceptions no finding needs' "$work/security/summary.md" && ok "the sum
 grep -q 'exception GO-2026-0001 has no where' "$work/security/summary.md" && ok "the summary warns of an exception with no where" ||
   fail "the unscoped exception: $(cat "$work/security/summary.md")"
 exceptions "$(entry KSV-0109 "$later")"
-passes "an exception for Trivy's config checks, which looper-scan's nightly runs and this job does not"
+passes "an exception for Trivy's config checks, which looper-scan's nightly also runs on the vendored releases"
 grep -q '^- KSV-0109' "$work/security/summary.md" && fail "the summary lists KSV-0109 to remove: $(cat "$work/security/summary.md")" ||
   ok "the summary does not list a config check's exception to remove"
 exceptions "  - id: GO-2026-0001" "    reason: no fix yet" "    expires: $later"

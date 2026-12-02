@@ -37,6 +37,7 @@ Overwritten to stay current (loopers and agents). Last updated: 2026-12-02 by th
   gke-gcloud-auth-plugin 0.5.21 pinned, no longer the CI image's gcloud components); the GitLab jobs `render`, `validate`,
   `security` (#5: OSV-Scanner, govulncheck on `bin/`, gitleaks on the tree and history, Trivy on the CI image and,
   #9, on each image the pins deploy by digest for linux/arm64 (GitLab Runner's runner, helper and job, deploymentproxy's);
+  #33, Trivy's config checks on the render the tree holds, never the vendored releases;
   `security-exceptions.yaml` enforced; #55: only a finding in what ships fails it, CI tooling's (`bin/`, the CI image)
   reported, never failing; every pipeline, nightly too; `plan` waits for it), `plan`, `apply` (#3: automatic on main once `plan`
   succeeds, applying the render `plan` saved; protected `cluster`, never deletes; not in a deletion pipeline), the
@@ -187,10 +188,12 @@ root without a writable emptyDir where GitLab Runner writes); a way back with no
   `where` to its own file, the render's fixture or the vendored ClusterRole (#45, tacplus-dev/looper#182; `ci/grants.sh`,
   the interim guard, is gone); their KSV-0048, -0049 and -0113 in `security-baseline.json`. Every entry of
   `security-exceptions.yaml` has a `where` (its binary, image or file), which `ci/security.sh` applies as looper-scan does. KSV-0014 (HIGH) on the chart's template,
-  upstream's defaults, still fails the nightly (#33). The render's runners have a read-only root (#29,
-  `tests/render_test.sh`). The hub decided to fix the scan, with no exception: the vendored releases are left out
-  of Trivy's config scan and the render is still scanned. That needs looper-scan to read a repository's vendored
-  paths (tacplus-dev/looper#190), and #33 waits on it. The runners have a 500m CPU limit (KSV-0011, #34);
+  upstream's defaults, still fails the nightly. The render's runners have a read-only root (#29,
+  `tests/render_test.sh`). The hub decided to fix the scan, with no exception (#33): the security job config-scans
+  the render (its fixture, `tests/fixtures/render/out/`) and never the vendored releases, 0 failing there, and a
+  runner with a writable root fails it as KSV-0014. The nightly's scan of the whole tree is looper-scan's: leaving
+  the vendored releases out of it is tacplus-dev/looper#190 (#33's other half); once it lands, #33 names
+  `gitlab-runner/release/` and `deploymentproxy/release/` there. The runners have a 500m CPU limit (KSV-0011, #34);
   KSV-0125 (our registries), the runners' KSV-0020/-0021 (the image's user 100) and the vendored releases'
   templates' MEDIUM/LOW findings are in `security-baseline.json` per file (#34).
 - **Expected, not a fault:** a build pod is `Unschedulable` (`Insufficient memory`, the normal pool's nodes not
@@ -208,5 +211,5 @@ root without a writable emptyDir where GitLab Runner writes); a way back with no
   the hub unpausing the in-cluster `build` runner 58541760 in GitLab (README, What the hub does, 7; rootless BuildKit
   is in the build image; the GitLab build jobs' cache variables and cloud's `jobs.build` `security_opt` are not wired
   up yet, see Known gaps), for build's scheduled jobs off the VM build runner;
-  tacplus-dev/looper#190 (looper-scan leaving vendored paths out of Trivy's config scan), for
-  a green nightly (#33). Nothing else in this repository waits.
+  tacplus-dev/looper#190 (#33's other half: looper-scan leaving vendored paths out of Trivy's config scan), for
+  a green nightly; the security job already scans the render only (#33). Nothing else in this repository waits.

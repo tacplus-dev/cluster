@@ -564,6 +564,7 @@ job (`ci/security.sh`) runs in every pipeline, so on every push and merge reques
 | `govulncheck -mode=binary` | every pinned tool binary the pipeline runs, `bin/`: yq, kubeconform, helm, crane, kubectl, gke-gcloud-auth-plugin, gitleaks, kube-apiserver, etcd, osv-scanner, govulncheck, trivy |
 | gitleaks | the tree, and every commit of its history (the job fetches it whole) |
 | Trivy | the CI image the jobs run in (`CI_JOB_IMAGE`, `ghcr.io/tacplus-dev/tacplus/build:2.6`), for the runner's platform; and each image the commit deploys, by the digest its pin names, for linux/arm64 (the cluster's): `gitlab-runner/pin.yaml`'s `runner`, `helper` and `job`, `deploymentproxy/pin.yaml`'s `image` (#9); our runner and helper images from the `runner-images` job's OCI layouts (`SECURITY_IMAGES`), each its pinned digest, so this job needs no credential for the private registry (#21) |
+| Trivy's config checks | the render the tree holds, `tests/fixtures/render/out/` (what we deploy, as `render.sh` writes it), never the vendored releases `gitlab-runner/release/` and `deploymentproxy/release/`, upstream's files with upstream's defaults (#33: scan what ships); a tree with no render fails |
 
 The tools are pinned in `ci/tools.sh`, each by its version and a SHA-256: the Go ones built at their module's
 version with a pinned Go toolchain, the module checked against its go.sum hash (h1:, a SHA-256) and the checksum
@@ -574,7 +575,7 @@ SHA-256 of the file for linux/amd64 or linux/arm64. The vulnerability databases 
 **The policy**, looper-scan's: it fails only on what ships (tacplus-dev/looper#225; tacplus-dev/roadmap
 `decisions/security-gates-ship-only-2026-11-23.md`; #55). Every finding has a `scope`, from the scan that made it:
 `shipped`, OSV-Scanner's, gitleaks' and Trivy's on each image the commit deploys (those run in the cluster, so they
-ship: `job:` too, though it is the CI image); `tooling`, govulncheck's on `bin/` and Trivy's on the CI image, which
+ship: `job:` too, though it is the CI image), and Trivy's config checks on the render; `tooling`, govulncheck's on `bin/` and Trivy's on the CI image, which
 only the pipeline runs. A finding in CI tooling is **reported, never failing**: the summary counts and lists those the
 policy would fail if they shipped, under "CI tooling (reported, never failing)". In what ships, the job fails on any
 secret, and on any HIGH or CRITICAL finding with a fixed version, unless an unexpired entry of
@@ -596,7 +597,8 @@ Exactly those fields, which looper-scan reads too, `where` optional (tacplus-dev
 finding's `where` without its line number, or the place in its parentheses (a binary's name, an image), as
 looper-scan matches it; an entry without one accepts its id in every file, and the summary warns of it (every entry
 here has one, #45; an empty one fails). The summary lists the entries no finding needs any more, to
-remove (but not those of Trivy's config checks, `KSV-`: looper-scan's nightly runs them on the tree, this job does not; #30). Trivy's KSV-0053 (exec into pods) and KSV-0056 (manage networking) are
+remove (but not those of Trivy's config checks, `KSV-`: looper-scan's nightly runs them on the whole tree, the vendored
+releases too, and this job on the render only; #30, #33). Trivy's KSV-0053 (exec into pods) and KSV-0056 (manage networking) are
 accepted for the RBAC this repository grants by design (#28): the runners' `gitlab-runner-*` (`pods/exec`,
 `pods/attach`, `services`), each deployment's `fleet-deploy` and `deployment-operator` (`services`, `endpoints`, `networkpolicies`) and
 deploymentproxy's ClusterRole (`networkpolicies`, delete only), each entry in its own file only: the render's

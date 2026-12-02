@@ -17,12 +17,13 @@
 #                             runner, helper and job, deploymentproxy/pin.yaml's image; our GitLab Runner images
 #                             (pin.yaml's build.registry, private) from SECURITY_IMAGES/<runner|helper>, the
 #                             runner-images job's OCI layouts (ci/runner-images.sh), each the digest its pin names
+#   trivy config              the render the tree holds (tests/fixtures/render/out/), never the vendored releases (#33)
 #
 # The policy (looper-scan's, tacplus-dev/looper#225): every finding has a scope, from the scan that made it:
 # shipped (OSV-Scanner, gitleaks, Trivy on each image the commit deploys: those run in the cluster, so they ship, even
-# where its runners then run CI jobs in them) or tooling (govulncheck on each BINARY, Trivy on IMAGE: CI tooling, what
-# only the pipeline runs). A finding in CI tooling is reported, never failing (the summary's "CI tooling (reported,
-# never failing)", its count beside those failing). In what ships, a secret fails, and so does a HIGH or CRITICAL
+# where its runners then run CI jobs in them; Trivy's config checks on the render) or tooling (govulncheck on each
+# BINARY, Trivy on IMAGE: CI tooling, what only the pipeline runs). A finding in CI tooling is reported, never failing
+# (the summary's "CI tooling (reported, never failing)", its count beside those failing). In what ships, a secret fails, and so does a HIGH or CRITICAL
 # finding with a fixed version, unless an unexpired entry of the commit's security-exceptions.yaml names it (its id
 # or an alias: a CVE, a GHSA) and, if it has a where, the finding is there (tacplus-dev/looper#182: a path or a path
 # glob, matched as looper-scan matches it); an entry accepts a tooling finding too. An entry has exactly id, reason,
@@ -159,6 +160,21 @@ for pin in gitlab-runner/pin.yaml:runner gitlab-runner/pin.yaml:helper gitlab-ru
   trivy_image "trivy-deployed-$i-$key" shipped "$img" linux/arm64
 done
 
+# Trivy's config checks on the render the tree holds (its fixture, tests/fixtures/render/out/: what we deploy, as
+# render.sh writes it), shipped; never on the vendored releases (gitlab-runner/release/, deploymentproxy/release/),
+# upstream's files rendered with upstream's defaults, which we never deploy as they are (#33: scan what ships). A
+# finding's where is the render's file and line, as looper-scan writes it on the tree. A tree with no render fails.
+render=tests/fixtures/render/out
+if [ -d "$t/tree/$render" ]; then
+  log "trivy config: $render"
+  if trivy config -q --format json -o "$out/raw/trivy-config.json" "$t/tree/$render" 2>"$out/raw/trivy-config.log"; then
+    norm trivy-config shipped '[.[0].Results[]? | .Target as $f | (.Misconfigurations // [])[] | select(.Status == "FAIL")
+      | finding("trivy"; "misconfig"; .ID; []; (.Severity // "UNKNOWN"); true;
+                ($render + "/" + $f + (.CauseMetadata.StartLine // 0 | if . > 0 then ":\(.)" else "" end)); .Title)]' \
+      "$out/raw/trivy-config.json" --arg render "$render"
+  else problems+=("trivy config on $render: $(tail -1 "$out/raw/trivy-config.log")"); fi
+else problems+=("no render in the tree ($render/): Trivy's config checks have nothing to scan"); fi
+
 # security-exceptions.yaml, read as looper-scan reads it: a list "exceptions:" of entries with exactly id, reason,
 # decided_by and expires, and an optional where. A JSON array on stdout; a file it cannot read that way is a
 # problem, never an empty list.
@@ -221,8 +237,8 @@ jq -s --argjson exc "$exceptions" --arg today "$today" "$JQ_GLOB"'
   "${norms[@]}" > "$out/findings.json" || { log "the findings could not be read together"; exit 1; }
 
 # Unused exceptions are listed, so that a fixed finding's entry is removed (a scoped one when no finding of its id
-# is in its where): but not those of Trivy's config checks (KSV-), which looper-scan's nightly runs on the tree and
-# this job does not (#30).
+# is in its where): but not those of Trivy's config checks (KSV-), which looper-scan's nightly runs on the whole tree,
+# the vendored releases too, and this job on the render only (#30, #33).
 mapfile -t unused < <(jq -r --slurpfile f "$out/findings.json" "$JQ_GLOB"'.[] | select(.id | startswith("KSV-") | not)
   | . as $e | select([$f[0][] | select(. as $x | $e | accepts($x))] | length == 0)
   | .id + (if has("where") then " (where \(.where))" else "" end)' <<<"$exceptions")

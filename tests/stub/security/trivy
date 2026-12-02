@@ -4,13 +4,17 @@
 #
 # A stub trivy for the tests (`image -q --scanners vuln --platform P --format json -o FILE IMAGE`): its report is
 # SSTUB/trivy-NAME.json, NAME the image's repository's last part (registry.example/runner-helper:v1@sha256:... is
-# runner-helper), else SSTUB/trivy.json, else one with no vulnerability; each call is logged to SSTUB/trivy.log.
+# runner-helper), else SSTUB/trivy.json, else one with no vulnerability; `config -q --format json -o FILE DIR`'s is
+# SSTUB/trivy-config.json, else one with no misconfiguration. Each call is logged to SSTUB/trivy.log.
 set -uo pipefail
 s=${SSTUB:?SSTUB is not set}
 echo "trivy $*" >> "$s/trivy.log"
-out= image=
+out= image= config=
+[ "${1:-}" = config ] && config=1
 while [ $# -gt 0 ]; do [ "$1" = -o ] && { out=$2; shift; }; image=$1; shift; done
 name=${image%@*} name=${name##*/} name=${name%%:*}
-if [ -f "$s/trivy-$name.json" ]; then cp "$s/trivy-$name.json" "${out:?no -o}"
+if [ -n "$config" ]; then
+  if [ -f "$s/trivy-config.json" ]; then cp "$s/trivy-config.json" "${out:?no -o}"; else echo '{"Results":[]}' > "${out:?no -o}"; fi
+elif [ -f "$s/trivy-$name.json" ]; then cp "$s/trivy-$name.json" "${out:?no -o}"
 elif [ -f "$s/trivy.json" ]; then cp "$s/trivy.json" "${out:?no -o}"
 else echo '{"Results":[]}' > "${out:?no -o}"; fi
