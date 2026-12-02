@@ -49,8 +49,11 @@ ghcr_cache: us-central1-docker.pkg.dev/tacplus-dev/ghcr
 # sparse+https://<service>.run.app/index/, a Cloud Run service with internal ingress the pods reach over Private Google
 # Access, so never through the Cloud NAT (#83). render.sh puts gitlab-runner/crates.sh, this URL in it, into every
 # runner as its pre_build_script: a job whose proxy answers fetches its crates through it, any other from crates.io.
-# Empty until the dev stack is applied with it: then its output, copied here, as ghcr_cache's.
-crates_cache: ""
+# Its Cloud Run URL by tacplus-dev's project number (1038314073791, README's GCP_WIF_PROVIDER), the deterministic form
+# Cloud Run gives every service beside the hashed one the output names: the same service, readable from here, which
+# the output is not (#83). Cloud's main applies its dev stack, and a job reaching it before that apply has run only
+# falls back to crates.io (crates.sh's probe).
+crates_cache: sparse+https://crates-1038314073791.us-central1.run.app/index/
 # tacplus-dev/cloud's Artifact Registry remote repositories of proxy.golang.org and Maven Central (its dev stack's
 # output package_caches, cloud#134), in the cluster's region, read by the pods of the namespace ci by Workload Identity
 # over Private Google Access, so never through the Cloud NAT (#87). render.sh puts gitlab-runner/packages.sh, these
