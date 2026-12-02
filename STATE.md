@@ -19,11 +19,12 @@ Overwritten to stay current (loopers and agents). Last updated: 2026-12-02 by th
   crates-io in the job's Cargo config on an answer, crates.io otherwise. Gap: `crates_cache` is empty (a no-op) until
   the dev stack's output is copied in, so no job uses the proxy yet; a Dockerfile's `RUN cargo` under BuildKit never
   does (PROPOSALS.md).
-  After it, `gitlab-runner/packages.sh` once `pin.yaml`'s `package_caches` (`go`, `maven`: the dev stack's output,
-  tacplus-dev/cloud#134) is pinned (#87): the pod's token from the metadata server, a probe of each Artifact Registry
+  After it, `gitlab-runner/packages.sh`, `pin.yaml`'s `package_caches` (`go`, `maven`: the dev stack's output,
+  tacplus-dev/cloud#134) pinned (#87): the pod's token from the metadata server, a probe of each Artifact Registry
   cache with it, then `GOPROXY=<go>|https://proxy.golang.org,direct` and `NETRC`, and `$HOME/.m2/settings.xml` mirroring
-  central, on an answer; upstream otherwise. Gap: `package_caches` is empty (a no-op) until cloud#134 applies them;
-  a Maven fetch past the token's hour, Gradle and BuildKit's `RUN go`/`RUN mvn` are not covered (PROPOSALS.md).
+  central, on an answer; upstream otherwise. Not seen live: a job's `Go cache … modules from it` and `Maven cache …
+  artifacts from it` lines (cloud's apply of them is unreadable from the looper); a Maven fetch past the token's hour,
+  Gradle and BuildKit's `RUN go`/`RUN mvn` are not covered (PROPOSALS.md).
 - **Target (#7):** tacplus-dev/cloud's cluster `dev` (us-central1-a) in the project `tacplus-dev` (seabeam.net), as
   `cluster-admin-pipeline@tacplus-dev.iam.gserviceaccount.com`; seatrials' deploy account and the runners' token
   secrets (`gitlab-runner-build`, `gitlab-runner-control`, version 1; `gitlab-runner-infra`, #25, made and
