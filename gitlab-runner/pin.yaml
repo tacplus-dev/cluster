@@ -55,8 +55,8 @@ crates_cache: ""
 # output package_caches, cloud#134), in the cluster's region, read by the pods of the namespace ci by Workload Identity
 # over Private Google Access, so never through the Cloud NAT (#87). render.sh puts gitlab-runner/packages.sh, these
 # URLs in it, into every runner after crates.sh: a job whose cache answers its pod's token fetches its modules or its
-# artifacts through it, any other from upstream. Empty until the dev stack is applied with them: then its output,
-# copied here, as ghcr_cache's: https://us-central1-go.pkg.dev/tacplus-dev/go and https://us-central1-maven.pkg.dev/tacplus-dev/maven.
+# artifacts through it, any other from upstream. Its output, copied here as ghcr_cache's: cloud's main applies its dev
+# stack (bd27e1a), and a job reaching a cache before that apply has run only falls back to upstream (packages.sh's probe).
 package_caches:
-  go: ""
-  maven: ""
+  go: https://us-central1-go.pkg.dev/tacplus-dev/go
+  maven: https://us-central1-maven.pkg.dev/tacplus-dev/maven

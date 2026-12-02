@@ -269,6 +269,95 @@ data:
     log_level = "info"
   config.template.toml: |
     [[runners]]
+      pre_build_script = '''
+    tacplus_netrc=$(
+      go='https://us-central1-go.pkg.dev/tacplus-dev/go'
+      maven='https://us-central1-maven.pkg.dev/tacplus-dev/maven'
+      mark='<!-- tacplus-packages: the Maven Central cache (tacplus-dev/cluster#87), written by the runner -->'
+      settings=${HOME:-/tmp}/.m2/settings.xml
+      get() {
+        if command -v curl >/dev/null 2>&1; then
+          curl -fsS --max-time 10 -H "$1" "$2" 2>/dev/null
+        elif command -v wget >/dev/null 2>&1; then
+          wget -q -T 10 --header "$1" -O - "$2" 2>/dev/null
+        else
+          return 1
+        fi
+      }
+      [ -z "$maven" ] || [ ! -f "$settings" ] || ! grep -qxF "$mark" "$settings" || rm -f "$settings"
+      token=$(get 'Metadata-Flavor: Google' \
+          http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token |
+        sed -n 's/.*"access_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+      case $token in
+        '' | *[!A-Za-z0-9._~+/=-]*) token= ;;
+      esac
+      if [ -n "$go" ]; then
+        if [ -n "${GOPROXY:-}" ] && [ "$GOPROXY" != https://proxy.golang.org,direct ]; then
+          echo "Go cache $go: the job's GOPROXY $GOPROXY left as it is" >&2
+        elif [ -z "$token" ]; then
+          echo "Go cache $go: no token from the metadata server: modules from proxy.golang.org" >&2
+        else
+          case $(get "Authorization: Bearer $token" "$go/golang.org/x/mod/@v/v0.20.0.mod") in
+            'module golang.org/x/mod'*)
+              host=${go#https://}
+              host=${host%%/*}
+              if netrc=$(umask 077 && mktemp "${TMPDIR:-/tmp}/tacplus-netrc.XXXXXX" 2>/dev/null) &&
+                {
+                  echo "machine $host login oauth2accesstoken password $token"
+                  own=${NETRC:-${HOME:-/tmp}/.netrc}
+                  [ ! -r "$own" ] || cat "$own"
+                } > "$netrc"; then
+                echo "Go cache $go: modules from it, then proxy.golang.org" >&2
+                echo "$netrc"
+              else
+                echo "Go cache $go: no netrc written: modules from proxy.golang.org" >&2
+              fi ;;
+            *) echo "Go cache $go unreachable: modules from proxy.golang.org" >&2 ;;
+          esac
+        fi
+      fi
+      if [ -n "$maven" ]; then
+        pom=org/apache/maven/plugins/maven-clean-plugin/3.2.0/maven-clean-plugin-3.2.0.pom
+        if [ -f "$settings" ]; then
+          echo "Maven cache $maven: the job's $settings left as it is" >&2
+        elif [ -z "$token" ]; then
+          echo "Maven cache $maven: no token from the metadata server: artifacts from Maven Central" >&2
+        else
+          case $(get "Authorization: Bearer $token" "$maven/$pom") in
+            *'<artifactId>maven-clean-plugin</artifactId>'*)
+              if (umask 077 && mkdir -p "${settings%/*}" && printf '%s\n' \
+                  '<?xml version="1.0" encoding="UTF-8"?>' "$mark" \
+                  '<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">' \
+                  '  <servers>' \
+                  '    <server>' \
+                  '      <id>tacplus-maven</id>' \
+                  '      <username>oauth2accesstoken</username>' \
+                  "      <password>$token</password>" \
+                  '    </server>' \
+                  '  </servers>' \
+                  '  <mirrors>' \
+                  '    <mirror>' \
+                  '      <id>tacplus-maven</id>' \
+                  "      <url>$maven</url>" \
+                  '      <mirrorOf>central</mirrorOf>' \
+                  '    </mirror>' \
+                  '  </mirrors>' \
+                  '</settings>' > "$settings") 2>/dev/null; then
+                echo "Maven cache $maven: artifacts from it ($settings)" >&2
+              else
+                rm -f "$settings"
+                echo "Maven cache $maven: no writable $settings: artifacts from Maven Central" >&2
+              fi ;;
+            *) echo "Maven cache $maven unreachable: artifacts from Maven Central" >&2 ;;
+          esac
+        fi
+      fi
+    ) || tacplus_netrc=
+    if [ -n "$tacplus_netrc" ]; then
+      export GOPROXY='https://us-central1-go.pkg.dev/tacplus-dev/go|https://proxy.golang.org,direct' NETRC="$tacplus_netrc"
+    fi
+    unset tacplus_netrc
+    '''
       executor = "kubernetes"
       # uid 1000 has no home in the job image, so HOME would be / (#20): HOME is the emptyDir below instead.
       environment = ["HOME=/tmp/home"]
@@ -470,7 +559,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: build-light
       annotations:
-        checksum/configmap: a4960de3a6876d57521948eec71aad7e3b9740056d832cd337687967c0b9e799
+        checksum/configmap: e0ec94f23f97ab3ec596edbfbde04814933642dfaaa2b67f5d82d1068a5e4a80
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,build-light"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-build-light/versions/1"
@@ -676,6 +765,95 @@ data:
     log_level = "info"
   config.template.toml: |
     [[runners]]
+      pre_build_script = '''
+    tacplus_netrc=$(
+      go='https://us-central1-go.pkg.dev/tacplus-dev/go'
+      maven='https://us-central1-maven.pkg.dev/tacplus-dev/maven'
+      mark='<!-- tacplus-packages: the Maven Central cache (tacplus-dev/cluster#87), written by the runner -->'
+      settings=${HOME:-/tmp}/.m2/settings.xml
+      get() {
+        if command -v curl >/dev/null 2>&1; then
+          curl -fsS --max-time 10 -H "$1" "$2" 2>/dev/null
+        elif command -v wget >/dev/null 2>&1; then
+          wget -q -T 10 --header "$1" -O - "$2" 2>/dev/null
+        else
+          return 1
+        fi
+      }
+      [ -z "$maven" ] || [ ! -f "$settings" ] || ! grep -qxF "$mark" "$settings" || rm -f "$settings"
+      token=$(get 'Metadata-Flavor: Google' \
+          http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token |
+        sed -n 's/.*"access_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+      case $token in
+        '' | *[!A-Za-z0-9._~+/=-]*) token= ;;
+      esac
+      if [ -n "$go" ]; then
+        if [ -n "${GOPROXY:-}" ] && [ "$GOPROXY" != https://proxy.golang.org,direct ]; then
+          echo "Go cache $go: the job's GOPROXY $GOPROXY left as it is" >&2
+        elif [ -z "$token" ]; then
+          echo "Go cache $go: no token from the metadata server: modules from proxy.golang.org" >&2
+        else
+          case $(get "Authorization: Bearer $token" "$go/golang.org/x/mod/@v/v0.20.0.mod") in
+            'module golang.org/x/mod'*)
+              host=${go#https://}
+              host=${host%%/*}
+              if netrc=$(umask 077 && mktemp "${TMPDIR:-/tmp}/tacplus-netrc.XXXXXX" 2>/dev/null) &&
+                {
+                  echo "machine $host login oauth2accesstoken password $token"
+                  own=${NETRC:-${HOME:-/tmp}/.netrc}
+                  [ ! -r "$own" ] || cat "$own"
+                } > "$netrc"; then
+                echo "Go cache $go: modules from it, then proxy.golang.org" >&2
+                echo "$netrc"
+              else
+                echo "Go cache $go: no netrc written: modules from proxy.golang.org" >&2
+              fi ;;
+            *) echo "Go cache $go unreachable: modules from proxy.golang.org" >&2 ;;
+          esac
+        fi
+      fi
+      if [ -n "$maven" ]; then
+        pom=org/apache/maven/plugins/maven-clean-plugin/3.2.0/maven-clean-plugin-3.2.0.pom
+        if [ -f "$settings" ]; then
+          echo "Maven cache $maven: the job's $settings left as it is" >&2
+        elif [ -z "$token" ]; then
+          echo "Maven cache $maven: no token from the metadata server: artifacts from Maven Central" >&2
+        else
+          case $(get "Authorization: Bearer $token" "$maven/$pom") in
+            *'<artifactId>maven-clean-plugin</artifactId>'*)
+              if (umask 077 && mkdir -p "${settings%/*}" && printf '%s\n' \
+                  '<?xml version="1.0" encoding="UTF-8"?>' "$mark" \
+                  '<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">' \
+                  '  <servers>' \
+                  '    <server>' \
+                  '      <id>tacplus-maven</id>' \
+                  '      <username>oauth2accesstoken</username>' \
+                  "      <password>$token</password>" \
+                  '    </server>' \
+                  '  </servers>' \
+                  '  <mirrors>' \
+                  '    <mirror>' \
+                  '      <id>tacplus-maven</id>' \
+                  "      <url>$maven</url>" \
+                  '      <mirrorOf>central</mirrorOf>' \
+                  '    </mirror>' \
+                  '  </mirrors>' \
+                  '</settings>' > "$settings") 2>/dev/null; then
+                echo "Maven cache $maven: artifacts from it ($settings)" >&2
+              else
+                rm -f "$settings"
+                echo "Maven cache $maven: no writable $settings: artifacts from Maven Central" >&2
+              fi ;;
+            *) echo "Maven cache $maven unreachable: artifacts from Maven Central" >&2 ;;
+          esac
+        fi
+      fi
+    ) || tacplus_netrc=
+    if [ -n "$tacplus_netrc" ]; then
+      export GOPROXY='https://us-central1-go.pkg.dev/tacplus-dev/go|https://proxy.golang.org,direct' NETRC="$tacplus_netrc"
+    fi
+    unset tacplus_netrc
+    '''
       executor = "kubernetes"
       # uid 1000 has no home in the job image, so HOME would be / (#20): HOME is the emptyDir below instead.
       environment = ["HOME=/tmp/home"]
@@ -880,7 +1058,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: build-report
       annotations:
-        checksum/configmap: ea3cf28d7766f6113958455923951b0fef0c48a3625b0b0c0874542ff0270551
+        checksum/configmap: dcde55d46e5faee9bde348945ac954d29d65ebb2683d25e3adad91f4504c902c
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,build-report"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-build-report/versions/1"
@@ -1086,6 +1264,95 @@ data:
     log_level = "info"
   config.template.toml: |
     [[runners]]
+      pre_build_script = '''
+    tacplus_netrc=$(
+      go='https://us-central1-go.pkg.dev/tacplus-dev/go'
+      maven='https://us-central1-maven.pkg.dev/tacplus-dev/maven'
+      mark='<!-- tacplus-packages: the Maven Central cache (tacplus-dev/cluster#87), written by the runner -->'
+      settings=${HOME:-/tmp}/.m2/settings.xml
+      get() {
+        if command -v curl >/dev/null 2>&1; then
+          curl -fsS --max-time 10 -H "$1" "$2" 2>/dev/null
+        elif command -v wget >/dev/null 2>&1; then
+          wget -q -T 10 --header "$1" -O - "$2" 2>/dev/null
+        else
+          return 1
+        fi
+      }
+      [ -z "$maven" ] || [ ! -f "$settings" ] || ! grep -qxF "$mark" "$settings" || rm -f "$settings"
+      token=$(get 'Metadata-Flavor: Google' \
+          http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token |
+        sed -n 's/.*"access_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+      case $token in
+        '' | *[!A-Za-z0-9._~+/=-]*) token= ;;
+      esac
+      if [ -n "$go" ]; then
+        if [ -n "${GOPROXY:-}" ] && [ "$GOPROXY" != https://proxy.golang.org,direct ]; then
+          echo "Go cache $go: the job's GOPROXY $GOPROXY left as it is" >&2
+        elif [ -z "$token" ]; then
+          echo "Go cache $go: no token from the metadata server: modules from proxy.golang.org" >&2
+        else
+          case $(get "Authorization: Bearer $token" "$go/golang.org/x/mod/@v/v0.20.0.mod") in
+            'module golang.org/x/mod'*)
+              host=${go#https://}
+              host=${host%%/*}
+              if netrc=$(umask 077 && mktemp "${TMPDIR:-/tmp}/tacplus-netrc.XXXXXX" 2>/dev/null) &&
+                {
+                  echo "machine $host login oauth2accesstoken password $token"
+                  own=${NETRC:-${HOME:-/tmp}/.netrc}
+                  [ ! -r "$own" ] || cat "$own"
+                } > "$netrc"; then
+                echo "Go cache $go: modules from it, then proxy.golang.org" >&2
+                echo "$netrc"
+              else
+                echo "Go cache $go: no netrc written: modules from proxy.golang.org" >&2
+              fi ;;
+            *) echo "Go cache $go unreachable: modules from proxy.golang.org" >&2 ;;
+          esac
+        fi
+      fi
+      if [ -n "$maven" ]; then
+        pom=org/apache/maven/plugins/maven-clean-plugin/3.2.0/maven-clean-plugin-3.2.0.pom
+        if [ -f "$settings" ]; then
+          echo "Maven cache $maven: the job's $settings left as it is" >&2
+        elif [ -z "$token" ]; then
+          echo "Maven cache $maven: no token from the metadata server: artifacts from Maven Central" >&2
+        else
+          case $(get "Authorization: Bearer $token" "$maven/$pom") in
+            *'<artifactId>maven-clean-plugin</artifactId>'*)
+              if (umask 077 && mkdir -p "${settings%/*}" && printf '%s\n' \
+                  '<?xml version="1.0" encoding="UTF-8"?>' "$mark" \
+                  '<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">' \
+                  '  <servers>' \
+                  '    <server>' \
+                  '      <id>tacplus-maven</id>' \
+                  '      <username>oauth2accesstoken</username>' \
+                  "      <password>$token</password>" \
+                  '    </server>' \
+                  '  </servers>' \
+                  '  <mirrors>' \
+                  '    <mirror>' \
+                  '      <id>tacplus-maven</id>' \
+                  "      <url>$maven</url>" \
+                  '      <mirrorOf>central</mirrorOf>' \
+                  '    </mirror>' \
+                  '  </mirrors>' \
+                  '</settings>' > "$settings") 2>/dev/null; then
+                echo "Maven cache $maven: artifacts from it ($settings)" >&2
+              else
+                rm -f "$settings"
+                echo "Maven cache $maven: no writable $settings: artifacts from Maven Central" >&2
+              fi ;;
+            *) echo "Maven cache $maven unreachable: artifacts from Maven Central" >&2 ;;
+          esac
+        fi
+      fi
+    ) || tacplus_netrc=
+    if [ -n "$tacplus_netrc" ]; then
+      export GOPROXY='https://us-central1-go.pkg.dev/tacplus-dev/go|https://proxy.golang.org,direct' NETRC="$tacplus_netrc"
+    fi
+    unset tacplus_netrc
+    '''
       executor = "kubernetes"
       # uid 1000 has no home in the job image, so HOME would be / (#20): HOME is the emptyDir below instead.
       environment = ["HOME=/tmp/home"]
@@ -1290,7 +1557,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: build
       annotations:
-        checksum/configmap: 469702a58c19d6c926fcb902d9717749312d8268c796262fafa8b11bcf9929f0
+        checksum/configmap: f8ecf0b72d3d8639b03f61856b5a0952c9e813ee3f2e529e529a19e68d8ee243
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,build"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-build/versions/1"
@@ -1496,6 +1763,95 @@ data:
     log_level = "info"
   config.template.toml: |
     [[runners]]
+      pre_build_script = '''
+    tacplus_netrc=$(
+      go='https://us-central1-go.pkg.dev/tacplus-dev/go'
+      maven='https://us-central1-maven.pkg.dev/tacplus-dev/maven'
+      mark='<!-- tacplus-packages: the Maven Central cache (tacplus-dev/cluster#87), written by the runner -->'
+      settings=${HOME:-/tmp}/.m2/settings.xml
+      get() {
+        if command -v curl >/dev/null 2>&1; then
+          curl -fsS --max-time 10 -H "$1" "$2" 2>/dev/null
+        elif command -v wget >/dev/null 2>&1; then
+          wget -q -T 10 --header "$1" -O - "$2" 2>/dev/null
+        else
+          return 1
+        fi
+      }
+      [ -z "$maven" ] || [ ! -f "$settings" ] || ! grep -qxF "$mark" "$settings" || rm -f "$settings"
+      token=$(get 'Metadata-Flavor: Google' \
+          http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token |
+        sed -n 's/.*"access_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+      case $token in
+        '' | *[!A-Za-z0-9._~+/=-]*) token= ;;
+      esac
+      if [ -n "$go" ]; then
+        if [ -n "${GOPROXY:-}" ] && [ "$GOPROXY" != https://proxy.golang.org,direct ]; then
+          echo "Go cache $go: the job's GOPROXY $GOPROXY left as it is" >&2
+        elif [ -z "$token" ]; then
+          echo "Go cache $go: no token from the metadata server: modules from proxy.golang.org" >&2
+        else
+          case $(get "Authorization: Bearer $token" "$go/golang.org/x/mod/@v/v0.20.0.mod") in
+            'module golang.org/x/mod'*)
+              host=${go#https://}
+              host=${host%%/*}
+              if netrc=$(umask 077 && mktemp "${TMPDIR:-/tmp}/tacplus-netrc.XXXXXX" 2>/dev/null) &&
+                {
+                  echo "machine $host login oauth2accesstoken password $token"
+                  own=${NETRC:-${HOME:-/tmp}/.netrc}
+                  [ ! -r "$own" ] || cat "$own"
+                } > "$netrc"; then
+                echo "Go cache $go: modules from it, then proxy.golang.org" >&2
+                echo "$netrc"
+              else
+                echo "Go cache $go: no netrc written: modules from proxy.golang.org" >&2
+              fi ;;
+            *) echo "Go cache $go unreachable: modules from proxy.golang.org" >&2 ;;
+          esac
+        fi
+      fi
+      if [ -n "$maven" ]; then
+        pom=org/apache/maven/plugins/maven-clean-plugin/3.2.0/maven-clean-plugin-3.2.0.pom
+        if [ -f "$settings" ]; then
+          echo "Maven cache $maven: the job's $settings left as it is" >&2
+        elif [ -z "$token" ]; then
+          echo "Maven cache $maven: no token from the metadata server: artifacts from Maven Central" >&2
+        else
+          case $(get "Authorization: Bearer $token" "$maven/$pom") in
+            *'<artifactId>maven-clean-plugin</artifactId>'*)
+              if (umask 077 && mkdir -p "${settings%/*}" && printf '%s\n' \
+                  '<?xml version="1.0" encoding="UTF-8"?>' "$mark" \
+                  '<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">' \
+                  '  <servers>' \
+                  '    <server>' \
+                  '      <id>tacplus-maven</id>' \
+                  '      <username>oauth2accesstoken</username>' \
+                  "      <password>$token</password>" \
+                  '    </server>' \
+                  '  </servers>' \
+                  '  <mirrors>' \
+                  '    <mirror>' \
+                  '      <id>tacplus-maven</id>' \
+                  "      <url>$maven</url>" \
+                  '      <mirrorOf>central</mirrorOf>' \
+                  '    </mirror>' \
+                  '  </mirrors>' \
+                  '</settings>' > "$settings") 2>/dev/null; then
+                echo "Maven cache $maven: artifacts from it ($settings)" >&2
+              else
+                rm -f "$settings"
+                echo "Maven cache $maven: no writable $settings: artifacts from Maven Central" >&2
+              fi ;;
+            *) echo "Maven cache $maven unreachable: artifacts from Maven Central" >&2 ;;
+          esac
+        fi
+      fi
+    ) || tacplus_netrc=
+    if [ -n "$tacplus_netrc" ]; then
+      export GOPROXY='https://us-central1-go.pkg.dev/tacplus-dev/go|https://proxy.golang.org,direct' NETRC="$tacplus_netrc"
+    fi
+    unset tacplus_netrc
+    '''
       executor = "kubernetes"
       # uid 1000 has no home in the job image, so HOME would be / (#20): HOME is the emptyDir below instead.
       environment = ["HOME=/tmp/home"]
@@ -1709,7 +2065,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: control
       annotations:
-        checksum/configmap: 672a5e2192f99d66e1f858e950fa86c9510a8a03e7ecd012cbd2b696f9462eb9
+        checksum/configmap: 7ef60653519160c57f41636b0aae7b5289fdfdc0c4a32b2aaa50093f1b5d0fae
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,control"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-control/versions/1"
@@ -1915,6 +2271,95 @@ data:
     log_level = "info"
   config.template.toml: |
     [[runners]]
+      pre_build_script = '''
+    tacplus_netrc=$(
+      go='https://us-central1-go.pkg.dev/tacplus-dev/go'
+      maven='https://us-central1-maven.pkg.dev/tacplus-dev/maven'
+      mark='<!-- tacplus-packages: the Maven Central cache (tacplus-dev/cluster#87), written by the runner -->'
+      settings=${HOME:-/tmp}/.m2/settings.xml
+      get() {
+        if command -v curl >/dev/null 2>&1; then
+          curl -fsS --max-time 10 -H "$1" "$2" 2>/dev/null
+        elif command -v wget >/dev/null 2>&1; then
+          wget -q -T 10 --header "$1" -O - "$2" 2>/dev/null
+        else
+          return 1
+        fi
+      }
+      [ -z "$maven" ] || [ ! -f "$settings" ] || ! grep -qxF "$mark" "$settings" || rm -f "$settings"
+      token=$(get 'Metadata-Flavor: Google' \
+          http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token |
+        sed -n 's/.*"access_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+      case $token in
+        '' | *[!A-Za-z0-9._~+/=-]*) token= ;;
+      esac
+      if [ -n "$go" ]; then
+        if [ -n "${GOPROXY:-}" ] && [ "$GOPROXY" != https://proxy.golang.org,direct ]; then
+          echo "Go cache $go: the job's GOPROXY $GOPROXY left as it is" >&2
+        elif [ -z "$token" ]; then
+          echo "Go cache $go: no token from the metadata server: modules from proxy.golang.org" >&2
+        else
+          case $(get "Authorization: Bearer $token" "$go/golang.org/x/mod/@v/v0.20.0.mod") in
+            'module golang.org/x/mod'*)
+              host=${go#https://}
+              host=${host%%/*}
+              if netrc=$(umask 077 && mktemp "${TMPDIR:-/tmp}/tacplus-netrc.XXXXXX" 2>/dev/null) &&
+                {
+                  echo "machine $host login oauth2accesstoken password $token"
+                  own=${NETRC:-${HOME:-/tmp}/.netrc}
+                  [ ! -r "$own" ] || cat "$own"
+                } > "$netrc"; then
+                echo "Go cache $go: modules from it, then proxy.golang.org" >&2
+                echo "$netrc"
+              else
+                echo "Go cache $go: no netrc written: modules from proxy.golang.org" >&2
+              fi ;;
+            *) echo "Go cache $go unreachable: modules from proxy.golang.org" >&2 ;;
+          esac
+        fi
+      fi
+      if [ -n "$maven" ]; then
+        pom=org/apache/maven/plugins/maven-clean-plugin/3.2.0/maven-clean-plugin-3.2.0.pom
+        if [ -f "$settings" ]; then
+          echo "Maven cache $maven: the job's $settings left as it is" >&2
+        elif [ -z "$token" ]; then
+          echo "Maven cache $maven: no token from the metadata server: artifacts from Maven Central" >&2
+        else
+          case $(get "Authorization: Bearer $token" "$maven/$pom") in
+            *'<artifactId>maven-clean-plugin</artifactId>'*)
+              if (umask 077 && mkdir -p "${settings%/*}" && printf '%s\n' \
+                  '<?xml version="1.0" encoding="UTF-8"?>' "$mark" \
+                  '<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">' \
+                  '  <servers>' \
+                  '    <server>' \
+                  '      <id>tacplus-maven</id>' \
+                  '      <username>oauth2accesstoken</username>' \
+                  "      <password>$token</password>" \
+                  '    </server>' \
+                  '  </servers>' \
+                  '  <mirrors>' \
+                  '    <mirror>' \
+                  '      <id>tacplus-maven</id>' \
+                  "      <url>$maven</url>" \
+                  '      <mirrorOf>central</mirrorOf>' \
+                  '    </mirror>' \
+                  '  </mirrors>' \
+                  '</settings>' > "$settings") 2>/dev/null; then
+                echo "Maven cache $maven: artifacts from it ($settings)" >&2
+              else
+                rm -f "$settings"
+                echo "Maven cache $maven: no writable $settings: artifacts from Maven Central" >&2
+              fi ;;
+            *) echo "Maven cache $maven unreachable: artifacts from Maven Central" >&2 ;;
+          esac
+        fi
+      fi
+    ) || tacplus_netrc=
+    if [ -n "$tacplus_netrc" ]; then
+      export GOPROXY='https://us-central1-go.pkg.dev/tacplus-dev/go|https://proxy.golang.org,direct' NETRC="$tacplus_netrc"
+    fi
+    unset tacplus_netrc
+    '''
       executor = "kubernetes"
       # uid 1000 has no home in the job image, so HOME would be / (#20): HOME is the emptyDir below instead.
       environment = ["HOME=/tmp/home"]
@@ -2128,7 +2573,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: infra
       annotations:
-        checksum/configmap: 56e7a3bc19ea39d25da07c84288d3106dd1e928ad423b78b56aa5acd2667fa44
+        checksum/configmap: 8878cc675fec84f674dcfed30a8ef3e524a7d800c8416e4e48a2c8571b01cf12
         tacplus.dev/runner-protected: "true"
         tacplus.dev/runner-tags: "cloud,cluster,deploy"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-infra/versions/1"
@@ -2334,6 +2779,95 @@ data:
     log_level = "info"
   config.template.toml: |
     [[runners]]
+      pre_build_script = '''
+    tacplus_netrc=$(
+      go='https://us-central1-go.pkg.dev/tacplus-dev/go'
+      maven='https://us-central1-maven.pkg.dev/tacplus-dev/maven'
+      mark='<!-- tacplus-packages: the Maven Central cache (tacplus-dev/cluster#87), written by the runner -->'
+      settings=${HOME:-/tmp}/.m2/settings.xml
+      get() {
+        if command -v curl >/dev/null 2>&1; then
+          curl -fsS --max-time 10 -H "$1" "$2" 2>/dev/null
+        elif command -v wget >/dev/null 2>&1; then
+          wget -q -T 10 --header "$1" -O - "$2" 2>/dev/null
+        else
+          return 1
+        fi
+      }
+      [ -z "$maven" ] || [ ! -f "$settings" ] || ! grep -qxF "$mark" "$settings" || rm -f "$settings"
+      token=$(get 'Metadata-Flavor: Google' \
+          http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token |
+        sed -n 's/.*"access_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+      case $token in
+        '' | *[!A-Za-z0-9._~+/=-]*) token= ;;
+      esac
+      if [ -n "$go" ]; then
+        if [ -n "${GOPROXY:-}" ] && [ "$GOPROXY" != https://proxy.golang.org,direct ]; then
+          echo "Go cache $go: the job's GOPROXY $GOPROXY left as it is" >&2
+        elif [ -z "$token" ]; then
+          echo "Go cache $go: no token from the metadata server: modules from proxy.golang.org" >&2
+        else
+          case $(get "Authorization: Bearer $token" "$go/golang.org/x/mod/@v/v0.20.0.mod") in
+            'module golang.org/x/mod'*)
+              host=${go#https://}
+              host=${host%%/*}
+              if netrc=$(umask 077 && mktemp "${TMPDIR:-/tmp}/tacplus-netrc.XXXXXX" 2>/dev/null) &&
+                {
+                  echo "machine $host login oauth2accesstoken password $token"
+                  own=${NETRC:-${HOME:-/tmp}/.netrc}
+                  [ ! -r "$own" ] || cat "$own"
+                } > "$netrc"; then
+                echo "Go cache $go: modules from it, then proxy.golang.org" >&2
+                echo "$netrc"
+              else
+                echo "Go cache $go: no netrc written: modules from proxy.golang.org" >&2
+              fi ;;
+            *) echo "Go cache $go unreachable: modules from proxy.golang.org" >&2 ;;
+          esac
+        fi
+      fi
+      if [ -n "$maven" ]; then
+        pom=org/apache/maven/plugins/maven-clean-plugin/3.2.0/maven-clean-plugin-3.2.0.pom
+        if [ -f "$settings" ]; then
+          echo "Maven cache $maven: the job's $settings left as it is" >&2
+        elif [ -z "$token" ]; then
+          echo "Maven cache $maven: no token from the metadata server: artifacts from Maven Central" >&2
+        else
+          case $(get "Authorization: Bearer $token" "$maven/$pom") in
+            *'<artifactId>maven-clean-plugin</artifactId>'*)
+              if (umask 077 && mkdir -p "${settings%/*}" && printf '%s\n' \
+                  '<?xml version="1.0" encoding="UTF-8"?>' "$mark" \
+                  '<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">' \
+                  '  <servers>' \
+                  '    <server>' \
+                  '      <id>tacplus-maven</id>' \
+                  '      <username>oauth2accesstoken</username>' \
+                  "      <password>$token</password>" \
+                  '    </server>' \
+                  '  </servers>' \
+                  '  <mirrors>' \
+                  '    <mirror>' \
+                  '      <id>tacplus-maven</id>' \
+                  "      <url>$maven</url>" \
+                  '      <mirrorOf>central</mirrorOf>' \
+                  '    </mirror>' \
+                  '  </mirrors>' \
+                  '</settings>' > "$settings") 2>/dev/null; then
+                echo "Maven cache $maven: artifacts from it ($settings)" >&2
+              else
+                rm -f "$settings"
+                echo "Maven cache $maven: no writable $settings: artifacts from Maven Central" >&2
+              fi ;;
+            *) echo "Maven cache $maven unreachable: artifacts from Maven Central" >&2 ;;
+          esac
+        fi
+      fi
+    ) || tacplus_netrc=
+    if [ -n "$tacplus_netrc" ]; then
+      export GOPROXY='https://us-central1-go.pkg.dev/tacplus-dev/go|https://proxy.golang.org,direct' NETRC="$tacplus_netrc"
+    fi
+    unset tacplus_netrc
+    '''
       executor = "kubernetes"
       # uid 1000 has no home in the job image, so HOME would be / (#20): HOME is the emptyDir below instead.
       environment = ["HOME=/tmp/home"]
@@ -2535,7 +3069,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: kick
       annotations:
-        checksum/configmap: 701f17e2ef78995743177c0219fc86701270efcb87c7fcc57dd66adc3d68ccbb
+        checksum/configmap: e81634a24c0aa0102db19873d86ef57fff274d6322114389c67de2de35628fad
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,kick"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-kick/versions/1"
@@ -2741,6 +3275,95 @@ data:
     log_level = "info"
   config.template.toml: |
     [[runners]]
+      pre_build_script = '''
+    tacplus_netrc=$(
+      go='https://us-central1-go.pkg.dev/tacplus-dev/go'
+      maven='https://us-central1-maven.pkg.dev/tacplus-dev/maven'
+      mark='<!-- tacplus-packages: the Maven Central cache (tacplus-dev/cluster#87), written by the runner -->'
+      settings=${HOME:-/tmp}/.m2/settings.xml
+      get() {
+        if command -v curl >/dev/null 2>&1; then
+          curl -fsS --max-time 10 -H "$1" "$2" 2>/dev/null
+        elif command -v wget >/dev/null 2>&1; then
+          wget -q -T 10 --header "$1" -O - "$2" 2>/dev/null
+        else
+          return 1
+        fi
+      }
+      [ -z "$maven" ] || [ ! -f "$settings" ] || ! grep -qxF "$mark" "$settings" || rm -f "$settings"
+      token=$(get 'Metadata-Flavor: Google' \
+          http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token |
+        sed -n 's/.*"access_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+      case $token in
+        '' | *[!A-Za-z0-9._~+/=-]*) token= ;;
+      esac
+      if [ -n "$go" ]; then
+        if [ -n "${GOPROXY:-}" ] && [ "$GOPROXY" != https://proxy.golang.org,direct ]; then
+          echo "Go cache $go: the job's GOPROXY $GOPROXY left as it is" >&2
+        elif [ -z "$token" ]; then
+          echo "Go cache $go: no token from the metadata server: modules from proxy.golang.org" >&2
+        else
+          case $(get "Authorization: Bearer $token" "$go/golang.org/x/mod/@v/v0.20.0.mod") in
+            'module golang.org/x/mod'*)
+              host=${go#https://}
+              host=${host%%/*}
+              if netrc=$(umask 077 && mktemp "${TMPDIR:-/tmp}/tacplus-netrc.XXXXXX" 2>/dev/null) &&
+                {
+                  echo "machine $host login oauth2accesstoken password $token"
+                  own=${NETRC:-${HOME:-/tmp}/.netrc}
+                  [ ! -r "$own" ] || cat "$own"
+                } > "$netrc"; then
+                echo "Go cache $go: modules from it, then proxy.golang.org" >&2
+                echo "$netrc"
+              else
+                echo "Go cache $go: no netrc written: modules from proxy.golang.org" >&2
+              fi ;;
+            *) echo "Go cache $go unreachable: modules from proxy.golang.org" >&2 ;;
+          esac
+        fi
+      fi
+      if [ -n "$maven" ]; then
+        pom=org/apache/maven/plugins/maven-clean-plugin/3.2.0/maven-clean-plugin-3.2.0.pom
+        if [ -f "$settings" ]; then
+          echo "Maven cache $maven: the job's $settings left as it is" >&2
+        elif [ -z "$token" ]; then
+          echo "Maven cache $maven: no token from the metadata server: artifacts from Maven Central" >&2
+        else
+          case $(get "Authorization: Bearer $token" "$maven/$pom") in
+            *'<artifactId>maven-clean-plugin</artifactId>'*)
+              if (umask 077 && mkdir -p "${settings%/*}" && printf '%s\n' \
+                  '<?xml version="1.0" encoding="UTF-8"?>' "$mark" \
+                  '<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">' \
+                  '  <servers>' \
+                  '    <server>' \
+                  '      <id>tacplus-maven</id>' \
+                  '      <username>oauth2accesstoken</username>' \
+                  "      <password>$token</password>" \
+                  '    </server>' \
+                  '  </servers>' \
+                  '  <mirrors>' \
+                  '    <mirror>' \
+                  '      <id>tacplus-maven</id>' \
+                  "      <url>$maven</url>" \
+                  '      <mirrorOf>central</mirrorOf>' \
+                  '    </mirror>' \
+                  '  </mirrors>' \
+                  '</settings>' > "$settings") 2>/dev/null; then
+                echo "Maven cache $maven: artifacts from it ($settings)" >&2
+              else
+                rm -f "$settings"
+                echo "Maven cache $maven: no writable $settings: artifacts from Maven Central" >&2
+              fi ;;
+            *) echo "Maven cache $maven unreachable: artifacts from Maven Central" >&2 ;;
+          esac
+        fi
+      fi
+    ) || tacplus_netrc=
+    if [ -n "$tacplus_netrc" ]; then
+      export GOPROXY='https://us-central1-go.pkg.dev/tacplus-dev/go|https://proxy.golang.org,direct' NETRC="$tacplus_netrc"
+    fi
+    unset tacplus_netrc
+    '''
       executor = "kubernetes"
       # uid 1000 has no home in the job image, so HOME would be / (#20): HOME is the emptyDir below instead.
       environment = ["HOME=/tmp/home"]
@@ -2952,7 +3575,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: manager
       annotations:
-        checksum/configmap: 3cc1af81c67eb6c185c768f99f27b29a0ae737c617709bff75160790b2bfcf44
+        checksum/configmap: a0f18f02b4b04491de8ba6b25029c38281250dbbca6d45a7f038b8ee435c36ae
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,manager"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-manager/versions/1"
@@ -3158,6 +3781,95 @@ data:
     log_level = "info"
   config.template.toml: |
     [[runners]]
+      pre_build_script = '''
+    tacplus_netrc=$(
+      go='https://us-central1-go.pkg.dev/tacplus-dev/go'
+      maven='https://us-central1-maven.pkg.dev/tacplus-dev/maven'
+      mark='<!-- tacplus-packages: the Maven Central cache (tacplus-dev/cluster#87), written by the runner -->'
+      settings=${HOME:-/tmp}/.m2/settings.xml
+      get() {
+        if command -v curl >/dev/null 2>&1; then
+          curl -fsS --max-time 10 -H "$1" "$2" 2>/dev/null
+        elif command -v wget >/dev/null 2>&1; then
+          wget -q -T 10 --header "$1" -O - "$2" 2>/dev/null
+        else
+          return 1
+        fi
+      }
+      [ -z "$maven" ] || [ ! -f "$settings" ] || ! grep -qxF "$mark" "$settings" || rm -f "$settings"
+      token=$(get 'Metadata-Flavor: Google' \
+          http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token |
+        sed -n 's/.*"access_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+      case $token in
+        '' | *[!A-Za-z0-9._~+/=-]*) token= ;;
+      esac
+      if [ -n "$go" ]; then
+        if [ -n "${GOPROXY:-}" ] && [ "$GOPROXY" != https://proxy.golang.org,direct ]; then
+          echo "Go cache $go: the job's GOPROXY $GOPROXY left as it is" >&2
+        elif [ -z "$token" ]; then
+          echo "Go cache $go: no token from the metadata server: modules from proxy.golang.org" >&2
+        else
+          case $(get "Authorization: Bearer $token" "$go/golang.org/x/mod/@v/v0.20.0.mod") in
+            'module golang.org/x/mod'*)
+              host=${go#https://}
+              host=${host%%/*}
+              if netrc=$(umask 077 && mktemp "${TMPDIR:-/tmp}/tacplus-netrc.XXXXXX" 2>/dev/null) &&
+                {
+                  echo "machine $host login oauth2accesstoken password $token"
+                  own=${NETRC:-${HOME:-/tmp}/.netrc}
+                  [ ! -r "$own" ] || cat "$own"
+                } > "$netrc"; then
+                echo "Go cache $go: modules from it, then proxy.golang.org" >&2
+                echo "$netrc"
+              else
+                echo "Go cache $go: no netrc written: modules from proxy.golang.org" >&2
+              fi ;;
+            *) echo "Go cache $go unreachable: modules from proxy.golang.org" >&2 ;;
+          esac
+        fi
+      fi
+      if [ -n "$maven" ]; then
+        pom=org/apache/maven/plugins/maven-clean-plugin/3.2.0/maven-clean-plugin-3.2.0.pom
+        if [ -f "$settings" ]; then
+          echo "Maven cache $maven: the job's $settings left as it is" >&2
+        elif [ -z "$token" ]; then
+          echo "Maven cache $maven: no token from the metadata server: artifacts from Maven Central" >&2
+        else
+          case $(get "Authorization: Bearer $token" "$maven/$pom") in
+            *'<artifactId>maven-clean-plugin</artifactId>'*)
+              if (umask 077 && mkdir -p "${settings%/*}" && printf '%s\n' \
+                  '<?xml version="1.0" encoding="UTF-8"?>' "$mark" \
+                  '<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">' \
+                  '  <servers>' \
+                  '    <server>' \
+                  '      <id>tacplus-maven</id>' \
+                  '      <username>oauth2accesstoken</username>' \
+                  "      <password>$token</password>" \
+                  '    </server>' \
+                  '  </servers>' \
+                  '  <mirrors>' \
+                  '    <mirror>' \
+                  '      <id>tacplus-maven</id>' \
+                  "      <url>$maven</url>" \
+                  '      <mirrorOf>central</mirrorOf>' \
+                  '    </mirror>' \
+                  '  </mirrors>' \
+                  '</settings>' > "$settings") 2>/dev/null; then
+                echo "Maven cache $maven: artifacts from it ($settings)" >&2
+              else
+                rm -f "$settings"
+                echo "Maven cache $maven: no writable $settings: artifacts from Maven Central" >&2
+              fi ;;
+            *) echo "Maven cache $maven unreachable: artifacts from Maven Central" >&2 ;;
+          esac
+        fi
+      fi
+    ) || tacplus_netrc=
+    if [ -n "$tacplus_netrc" ]; then
+      export GOPROXY='https://us-central1-go.pkg.dev/tacplus-dev/go|https://proxy.golang.org,direct' NETRC="$tacplus_netrc"
+    fi
+    unset tacplus_netrc
+    '''
       executor = "kubernetes"
       # uid 1000 has no home in the job image, so HOME would be / (#20): HOME is the emptyDir below instead.
       environment = ["HOME=/tmp/home"]
@@ -3362,7 +4074,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: nightly
       annotations:
-        checksum/configmap: 29fd8ec954db2a51d3b867611cf2bf07fbfbb716895efd7300396631419e7871
+        checksum/configmap: 10935affff4d700a43504157ab7149230ea20722bcc71f4e1fd39b350cf1ea9a
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,build-nightly"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-nightly/versions/1"
