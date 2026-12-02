@@ -1,0 +1,1 @@
+- 2026-12-02 looper issue STATE.md's Blocked on line is stale: it names closed tacplus-dev/tacplus#315 (rootless BuildKit is in the build image; the in-cluster build runner now waits only on its unpause) (#95)
