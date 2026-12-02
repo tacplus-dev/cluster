@@ -76,7 +76,7 @@ the looper then marks it `promoted` or `declined` here with the date.
   `control` runs at its full concurrent, its jobs starting within a minute (`kubectl -n ci get events
   --field-selector reason=Preempted`). Two costs to watch: every `control` job is preemptible, the looper's managers and
   scans as well as its reports (a manager's job evicted mid-land fails `runner_system_failure` and is retried, twice,
-  by `.control`'s `retry:`); if that bites, the managers move to a runner of their own at 0. And `ci-runner-manager`
+  by `.control`'s `retry:`); if that bites, the managers move to a runner of their own at 0 (#60 does: `manager`). And `ci-runner-manager`
   (1000000, preempting) may still evict deploymentproxy's or a deployment's pod for a manager's (#39): a class for
   deploymentproxy above the jobs would close that.
 - **The exceptions that accept only CI tooling's findings, gone** (2026-11-24, #55): since #55 a finding in `bin/`
@@ -372,6 +372,9 @@ the looper then marks it `promoted` or `declined` here with the date.
   so in a busy hour some of `control`'s 17 may pend the 15 minutes and fail (`infra`'s preempt them, #49). Counting
   `infra`'s jobs once, wherever they land, or measuring the looper nodes' daemonsets (the declined #47 entry below,
   live again: `kubectl describe node -l looper=true`) would tighten it. Links: #68, #47, #49, tacplus-dev/cloud#114.
+  Since #60 `render.sh` counts an unprotected fixed runner's overflowing jobs once (`manager`'s: the normal pool's room
+  first, the rest in the looper pool's); `infra`, protected, it still counts whole on the normal pool, so an apply is
+  never refused room it may need there. Counting `infra`'s the same way would be one condition less in `render.sh`.
 - **Blocked on: a closed issue cited as done, not read as stale** (2026-11-28, nightly scan): since #62 (6f4e99c)
   STATE.md's **Blocked on** line cites tacplus-dev/cloud#100 as applied ("cloud's stacks with the `build-light`
   runner's registration and token applied, tacplus-dev/cloud#100"), not as a blocker, yet the nightly's

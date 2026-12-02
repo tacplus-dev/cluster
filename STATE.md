@@ -21,7 +21,7 @@ Overwritten to stay current (loopers and agents). Last updated: 2026-12-01 by th
 - **Target (#7):** tacplus-dev/cloud's cluster `dev` (us-central1-a) in the project `tacplus-dev` (seabeam.net), as
   `cluster-admin-pipeline@tacplus-dev.iam.gserviceaccount.com`; seatrials' deploy account and the runners' token
   secrets (`gitlab-runner-build`, `gitlab-runner-control`, version 1; `gitlab-runner-infra`, #25, made and
-  written by tacplus-dev/cloud's stacks, cloud#64; `gitlab-runner-kick`, #36, the same, cloud#81; `gitlab-runner-build-report`, #42, the same once tacplus-dev/cloud#93 makes it; `gitlab-runner-nightly`, #46, the same once tacplus-dev/cloud#116 makes it) in `tacplus-dev` too. The old `tacplus` in
+  written by tacplus-dev/cloud's stacks, cloud#64; `gitlab-runner-kick`, #36, the same, cloud#81; `gitlab-runner-build-report`, #42, the same once tacplus-dev/cloud#93 makes it; `gitlab-runner-nightly`, #46, the same once tacplus-dev/cloud#116 makes it; `gitlab-runner-manager`, #60, the same, tacplus-dev/cloud#106, merged) in `tacplus-dev` too. The old `tacplus` in
   `jody1-328023` is no longer the target; Jody deletes it once the pipeline applies to `dev`.
 - **Works:** the cluster pipeline (#1): `deployments.yaml` (`seatrials`; `test-idp`, #17, without an operator: `operator` optional, no deploymentproxy Role or operator binding then, the policy requiring both or neither; #59: with one, the operator's own Role `deployment-operator`, its chart's, bound to it in `tac-<name>` only, each grant within `fleet-deploy`, the policy holding it so, and `fleet-deploy` reading the deployment's `TenantNamespace`s, never writing them; #67: every deployment's service account `kernel` bound by `tac-<name>-kernel-tokenreview` to the ClusterRole `kernel-tokenreview`, `out/06-kernel-tokenreview.yaml`, create `tokenreviews` and nothing else, the policy allowing exactly these and no other cluster RBAC in a deployment's file, `apply` failing unless `auth can-i` says each kernel may, `delete-deployment` deleting the binding with the deployment; seatrials' token exchanges answered 403 without it until the hub applies it); deploymentproxy v0.2.3 (#22; #70: each deployment with an operator has its `deployAccount` as its tenant namespaces' reader, `readers.deployments.<name>` in deploymentproxy's config, which binds the read-only ClusterRole `deploymentproxy-tenant-reader`, pods, pods/log, events, in each, for fleet-seatrials#85) fetched
   and pinned by commit, checksum and image digest, rendered as its image's user 65532:65532 with a 500m CPU limit (#31), bumped by one command (`deploymentproxy/bump.sh <tag>`, #4: the
@@ -63,14 +63,21 @@ Overwritten to stay current (loopers and agents). Last updated: 2026-12-01 by th
   kicker and plan on slots of their own, `concurrent` 2, the normal pool, its jobs at the looper's `.control` 50m/256Mi,
   #39; the policy keeps `kick` its tag alone and it on `arm64, kick` only) and `build-light` (#51, tacplus-dev/cloud#100:
   `arm64, build-light`, tacplus-dev/build's `pending`, `plan` and reports on the normal pool, `concurrent` 4, kick's
-  50m/256Mi; the policy keeps `build-light` its tag alone and it on `arm64, build-light` only, never `build`); every runner manager at the PriorityClass
+  50m/256Mi; the policy keeps `build-light` its tag alone and it on `arm64, build-light` only, never `build`) and
+  `manager` (#60, tacplus-dev/cloud#106: `arm64, manager`, the looper's managers on slots of their own, never behind
+  reports, `concurrent` 8, the peak #60 saw and a spare; its jobs at a manager's 250m/256Mi, no PriorityClass (0), the
+  normal pool first and their overflow on the looper pool, as `control`'s; the policy keeps `manager` its tag alone and
+  it on `arm64, manager` only, never `control`); every runner manager at the PriorityClass
   `ci-runner-manager`, above the jobs and preempting them (#39: `kick`'s manager stayed Pending while `control`'s old
   manager's jobs ran beside the new one's after an apply), per-runner requests, limits and ceilings; `control`'s `concurrent` the normal pool's room (#36: `concurrent: pool`,
-  `gitlab-runner/pool.yaml`, 1390m beside `kick`'s 2, `build-light`'s 4 (#51) and `nightly`'s manager (#46)), plus
-  the looper pool's at its max nodes (#47, back in #68 after #64 took it out: tacplus-dev/cloud 9a50d7e, on demand, 0 to
-  2 in all over us-central1's zones with its c4a-standard-2, location policy ANY, since tacplus-dev/cloud#129 (#72: a one-zone stockout failed cloud's `security` job), `pool.yaml`'s `looper` block, 2 x (1930m - 400m)), less the looper's managers' room (#53: `managers`, 4 x
-  250m/256Mi): 17 at 200m, CPU the bound, `poll_timeout = 900`; the policy admits the `looper` toleration on
-  `control`'s and `infra`'s jobs alone, each only with a preferred affinity for the normal pool, and refuses any
+  `gitlab-runner/pool.yaml`, 1340m beside `kick`'s 2, `build-light`'s 4 (#51), `nightly`'s manager (#46) and
+  `manager`'s manager (#60)), plus the looper pool's at its max nodes (#47, back in #68 after #64 took it out: tacplus-dev/cloud 9a50d7e, on demand, 0 to
+  2 in all over us-central1's zones with its c4a-standard-2, location policy ANY, since tacplus-dev/cloud#129 (#72: a one-zone stockout failed cloud's `security` job), `pool.yaml`'s `looper` block, 2 x (1930m - 400m)), less
+  `manager`'s 8 jobs at 300m with the helper (#60, in place of #53's `managers` reserve of 4 x 250m), counted first:
+  4 in the normal pool's room, 4 in the looper pool's, and the render refuses a count the two cannot hold: 10 at
+  200m, CPU the bound (25 once the looper pool's max is 4, #61), `poll_timeout = 900`; `infra`'s jobs, a protected
+  runner's, count whole on the normal pool though they overflow too (#68); the policy admits the `looper` toleration
+  on `control`'s, `infra`'s and `manager`'s jobs alone, each only with a preferred affinity for the normal pool, and refuses any
   runner's `looper` selector, any workload's `looper` toleration and a workload tolerating every taint; its default CPU request a report's 150m
   (#53: the recap's p90 139m; looper-dispatch asks it, and a manager 250m, once tacplus-dev/looper#229 lands; until
   then a manager asks 50m); the pool's reserve, kube-system and the
@@ -119,6 +126,10 @@ root without a writable emptyDir where GitLab Runner writes); a way back with no
   (until then `apply` of a commit with it fails at `runner-tokens`), the hub re-pins to a commit with it, and
   tacplus-dev/looper#220 sets `BUILD_NIGHTLY_TAGS` to `arm64, build-nightly`; #46's done-when (no nightly security
   job failing `runner_system_failure` behind report builds) is unverified.
+  `manager` (#60) takes no job until cloud's stacks apply tacplus-dev/cloud#106 (merged; its apply unverified here: its registration and
+  `gitlab-runner-manager` version 1: until then `apply` of a commit with it fails at `runner-tokens`), the hub re-pins
+  to a commit with it, and tacplus-dev/looper#236 tags the managers' jobs `arm64, manager`; until then the managers
+  still share `control`'s slots, which #60 lowered from 17 to 10 (25 with #61's looper pool of 4).
   `build-light` (#51): cloud's stacks applied tacplus-dev/cloud#100 (dc67c17, 2026-11-24) and its runner 59984739 is
   online, but every cluster apply since b1fca16 failed on its first rollout's stale `ProgressDeadlineExceeded` (#58,
   pipeline 3108203363) until #58's restart; it takes build's light jobs once tacplus-dev/looper#224 tags them `arm64, build-light` (and cloud
