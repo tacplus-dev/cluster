@@ -13,9 +13,9 @@ chart:
   index: https://charts.gitlab.io/index.yaml
   digest: sha256:7407579039f4d18339e2a1d66da2f99c01c35478299e7078ba599724f933c1f8
 # The runner manager (the chart's Deployment): the chart's appVersion, its alpine variant, our build (build: below).
-runner: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:74986d65dc0d6fdca0e2262c75a549714b5aa2b57ff577aa45239319ceec15ac
+runner: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:9cf04e45e5a233a3e00713d9234a5723429a4c4a447df4b8cad326cb8ef7983b
 # The helper container of every job pod (clones, caches, artifacts), the same version, our build.
-helper: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:f34935077ea6d809dc1bdf9fd2584e451406d960013897b06d938431b4b45a2b
+helper: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:781927eb2dddcd0e207e9f9bb3f005af6fc85c3dc9946a0cb37b3ac1f5fd40a0
 # The runner and helper images' recipe (ci/runner-images.sh, #21): GitLab Runner's release (the chart's appVersion),
 # built with go1.27.4 and the fixed modules, on alpine:3.24, into tacplus-dev/cloud's registry ci-images (its dev
 # stack; cluster-admin-pipeline its only writer, the cluster's nodes its readers). The only GitLab Runner pin: nothing
@@ -35,7 +35,7 @@ build:
   # Each image's packages as upstream's Dockerfile adds them, at the versions the digests were built with.
   packages:
     runner: [bash=5.3.9-r1, ca-certificates=20261020-r0, git=2.54.1-r0, git-lfs=3.7.1-r2, tzdata=2026f-r0, openssh-client-default=10.3_p1-r2, curl=8.23.0-r0, dumb-init=1.2.5-r4, openrc=0.63.2-r0]
-    helper: [ca-certificates=20261020-r0, curl=8.23.0-r0, git=2.54.1-r0, git-lfs=3.7.1-r2, busybox=1.37.0-r31, zlib=1.4-r0, pcre2=10.49-r0, bash=5.3.9-r1, miniperl=5.42.3-r0, coreutils=9.11-r0, dumb-init=1.2.5-r4]
+    helper: [ca-certificates=20261020-r0, curl=8.23.0-r0, git=2.54.1-r0, git-lfs=3.7.1-r2, busybox=1.37.0-r32, zlib=1.4-r0, pcre2=10.49-r0, bash=5.3.9-r1, miniperl=5.42.3-r0, coreutils=9.11-r0, dumb-init=1.2.5-r4]
 # A job's image when its job names none: the tacplus build image the pipelines already run, build.lock's, by a
 # rebuild's dated tag (or a patch tag): never a line tag like build:2.6, which tacplus moves (#54).
 job: ghcr.io/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673d6cd159a94aa5c42ff3aa09bf9fb683a733d810ae15c7b0
