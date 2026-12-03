@@ -363,7 +363,7 @@ data:
       environment = ["HOME=/tmp/home"]
       [runners.kubernetes]
         namespace = "ci"
-        image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673d6cd159a94aa5c42ff3aa09bf9fb683a733d810ae15c7b0"
+        image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261130-d295f75@sha256:f83126b0713f2f3444ca6dd6bb01f648242735bc578d95bc38211f5b9bff0d6c"
         helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:781927eb2dddcd0e207e9f9bb3f005af6fc85c3dc9946a0cb37b3ac1f5fd40a0"
         service_account = "ci-job"
         automount_service_account_token = false
@@ -559,7 +559,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: build-light
       annotations:
-        checksum/configmap: e0ec94f23f97ab3ec596edbfbde04814933642dfaaa2b67f5d82d1068a5e4a80
+        checksum/configmap: f68f983708a85f2a1d6797d314571516339deae98fee57b070f20866476ae0b7
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,build-light"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-build-light/versions/1"
@@ -859,7 +859,7 @@ data:
       environment = ["HOME=/tmp/home"]
       [runners.kubernetes]
         namespace = "ci"
-        image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673d6cd159a94aa5c42ff3aa09bf9fb683a733d810ae15c7b0"
+        image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261130-d295f75@sha256:f83126b0713f2f3444ca6dd6bb01f648242735bc578d95bc38211f5b9bff0d6c"
         helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:781927eb2dddcd0e207e9f9bb3f005af6fc85c3dc9946a0cb37b3ac1f5fd40a0"
         service_account = "ci-job"
         automount_service_account_token = false
@@ -1058,7 +1058,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: build-report
       annotations:
-        checksum/configmap: dcde55d46e5faee9bde348945ac954d29d65ebb2683d25e3adad91f4504c902c
+        checksum/configmap: e8acb8c4e6101f33678eb013a664f25eb7529a00f60225b0510bb1eafe01b2b7
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,build-report"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-build-report/versions/1"
@@ -1358,7 +1358,7 @@ data:
       environment = ["HOME=/tmp/home"]
       [runners.kubernetes]
         namespace = "ci"
-        image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673d6cd159a94aa5c42ff3aa09bf9fb683a733d810ae15c7b0"
+        image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261130-d295f75@sha256:f83126b0713f2f3444ca6dd6bb01f648242735bc578d95bc38211f5b9bff0d6c"
         helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:781927eb2dddcd0e207e9f9bb3f005af6fc85c3dc9946a0cb37b3ac1f5fd40a0"
         service_account = "ci-job"
         automount_service_account_token = false
@@ -1557,7 +1557,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: build
       annotations:
-        checksum/configmap: f8ecf0b72d3d8639b03f61856b5a0952c9e813ee3f2e529e529a19e68d8ee243
+        checksum/configmap: 65cb170a7205a6ebb02f64e1d008915179ebdf5dbaed1bf70a3a28229a1803a6
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,build"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-build/versions/1"
@@ -1857,7 +1857,7 @@ data:
       environment = ["HOME=/tmp/home"]
       [runners.kubernetes]
         namespace = "ci"
-        image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673d6cd159a94aa5c42ff3aa09bf9fb683a733d810ae15c7b0"
+        image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261130-d295f75@sha256:f83126b0713f2f3444ca6dd6bb01f648242735bc578d95bc38211f5b9bff0d6c"
         helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:781927eb2dddcd0e207e9f9bb3f005af6fc85c3dc9946a0cb37b3ac1f5fd40a0"
         service_account = "ci-job"
         automount_service_account_token = false
@@ -2065,7 +2065,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: control
       annotations:
-        checksum/configmap: 7ef60653519160c57f41636b0aae7b5289fdfdc0c4a32b2aaa50093f1b5d0fae
+        checksum/configmap: 90a0d2b7eda4da7ac66e7d596cf058742dce724f8f8c556cafc5ddebf62624a2
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,control"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-control/versions/1"
@@ -2365,7 +2365,7 @@ data:
       environment = ["HOME=/tmp/home"]
       [runners.kubernetes]
         namespace = "ci"
-        image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673d6cd159a94aa5c42ff3aa09bf9fb683a733d810ae15c7b0"
+        image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261130-d295f75@sha256:f83126b0713f2f3444ca6dd6bb01f648242735bc578d95bc38211f5b9bff0d6c"
         helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:781927eb2dddcd0e207e9f9bb3f005af6fc85c3dc9946a0cb37b3ac1f5fd40a0"
         service_account = "ci-job"
         automount_service_account_token = false
@@ -2573,7 +2573,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: infra
       annotations:
-        checksum/configmap: 8878cc675fec84f674dcfed30a8ef3e524a7d800c8416e4e48a2c8571b01cf12
+        checksum/configmap: 1396dbf06ca18a98d6584506f50db078b6c05c30974d65d5d54ef981a9dd6246
         tacplus.dev/runner-protected: "true"
         tacplus.dev/runner-tags: "cloud,cluster,deploy"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-infra/versions/1"
@@ -2873,7 +2873,7 @@ data:
       environment = ["HOME=/tmp/home"]
       [runners.kubernetes]
         namespace = "ci"
-        image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673d6cd159a94aa5c42ff3aa09bf9fb683a733d810ae15c7b0"
+        image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261130-d295f75@sha256:f83126b0713f2f3444ca6dd6bb01f648242735bc578d95bc38211f5b9bff0d6c"
         helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:781927eb2dddcd0e207e9f9bb3f005af6fc85c3dc9946a0cb37b3ac1f5fd40a0"
         service_account = "ci-job"
         automount_service_account_token = false
@@ -3069,7 +3069,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: kick
       annotations:
-        checksum/configmap: e81634a24c0aa0102db19873d86ef57fff274d6322114389c67de2de35628fad
+        checksum/configmap: b460b0be2d5f83e0be0a7d3990ed8ef3cb0127ea80d08160c86e2c22c259928f
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,kick"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-kick/versions/1"
@@ -3369,7 +3369,7 @@ data:
       environment = ["HOME=/tmp/home"]
       [runners.kubernetes]
         namespace = "ci"
-        image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673d6cd159a94aa5c42ff3aa09bf9fb683a733d810ae15c7b0"
+        image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261130-d295f75@sha256:f83126b0713f2f3444ca6dd6bb01f648242735bc578d95bc38211f5b9bff0d6c"
         helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:781927eb2dddcd0e207e9f9bb3f005af6fc85c3dc9946a0cb37b3ac1f5fd40a0"
         service_account = "ci-job"
         automount_service_account_token = false
@@ -3575,7 +3575,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: manager
       annotations:
-        checksum/configmap: a0f18f02b4b04491de8ba6b25029c38281250dbbca6d45a7f038b8ee435c36ae
+        checksum/configmap: 9fc1be141fe9738820a525a99d52706b8cb72a38d42dc58a5f728753c7c152fd
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,manager"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-manager/versions/1"
@@ -3875,7 +3875,7 @@ data:
       environment = ["HOME=/tmp/home"]
       [runners.kubernetes]
         namespace = "ci"
-        image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673d6cd159a94aa5c42ff3aa09bf9fb683a733d810ae15c7b0"
+        image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261130-d295f75@sha256:f83126b0713f2f3444ca6dd6bb01f648242735bc578d95bc38211f5b9bff0d6c"
         helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:781927eb2dddcd0e207e9f9bb3f005af6fc85c3dc9946a0cb37b3ac1f5fd40a0"
         service_account = "ci-job"
         automount_service_account_token = false
@@ -4074,7 +4074,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: nightly
       annotations:
-        checksum/configmap: 10935affff4d700a43504157ab7149230ea20722bcc71f4e1fd39b350cf1ea9a
+        checksum/configmap: 452bc154b4e599a3edf02e8bf2ef1a0ae32347a0b8e6a4b78f13b6f0677fa3a5
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,build-nightly"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-nightly/versions/1"
