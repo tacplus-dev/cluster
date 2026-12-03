@@ -1,6 +1,6 @@
 # State: cluster
 
-Overwritten to stay current (loopers and agents). Last updated: 2026-12-02 by the looper (#88).
+Overwritten to stay current (loopers and agents). Last updated: 2026-12-02 by the looper (#83).
 
 - **Version / line:** unreleased (main); no tacplus floor (shell and yq, no tacplus build). CI image
   `ghcr.io/tacplus-dev/tacplus/build:2.6` (#12; tacplus' latest line); `build.lock` and `gitlab-runner/pin.yaml`'s
@@ -16,9 +16,10 @@ Overwritten to stay current (loopers and agents). Last updated: 2026-12-02 by th
   namespace) still comes from ghcr.io (PROPOSALS.md).
   Every runner's jobs get `gitlab-runner/crates.sh` as their `pre_build_script` once `pin.yaml`'s `crates_cache` (the
   dev stack's output, tacplus-dev/cloud#136) is pinned (#83): a probe of the crates.io proxy, its replacement of
-  crates-io in the job's Cargo config on an answer, crates.io otherwise. Gap: `crates_cache` is empty (a no-op) until
-  the dev stack's output is copied in, so no job uses the proxy yet; a Dockerfile's `RUN cargo` under BuildKit never
-  does (PROPOSALS.md).
+  crates-io in the job's Cargo config on an answer, crates.io otherwise. Pinned by its deterministic Cloud Run URL,
+  `crates-1038314073791.us-central1.run.app` (tacplus-dev's project number). Not seen live: a Rust gate's
+  ``Downloaded … (registry `tacplus-crates`)`` lines after the hub re-pins past it (the service's existence in
+  tacplus-dev is unreadable from the looper); a Dockerfile's `RUN cargo` under BuildKit never uses it (PROPOSALS.md).
   After it, `gitlab-runner/packages.sh`, `pin.yaml`'s `package_caches` (`go`, `maven`: the dev stack's output,
   tacplus-dev/cloud#134) pinned (#87): the pod's token from the metadata server, a probe of each Artifact Registry
   cache with it, then `GOPROXY=<go>|https://proxy.golang.org,direct` and `NETRC`, and `$HOME/.m2/settings.xml` mirroring

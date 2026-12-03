@@ -270,6 +270,42 @@ data:
   config.template.toml: |
     [[runners]]
       pre_build_script = '''
+    (
+      registry='sparse+https://crates-1038314073791.us-central1.run.app/index/'
+      url=${registry#sparse+}
+      begin='# tacplus-crates: the crates.io proxy (tacplus-dev/cluster#83), written by the runner'
+      end='# tacplus-crates end'
+      dir=${CARGO_HOME:-${HOME:-/tmp}/.cargo}
+      if ! { mkdir -p "$dir" && touch "$dir/config.toml"; } 2>/dev/null; then
+        dir=${CI_BUILDS_DIR:-/builds}/.cargo
+        { mkdir -p "$dir" && touch "$dir/config.toml"; } 2>/dev/null ||
+          { echo "crates.io proxy $url: no writable Cargo config: crates from crates.io"; exit 0; }
+      fi
+      config=$dir/config.toml
+      if grep -qxF "$begin" "$config"; then
+        awk -v b="$begin" -v e="$end" '$0 == b { s = 1 } !s { print } $0 == e { s = 0 }' "$config" > "$config.tacplus" &&
+          cat "$config.tacplus" > "$config"
+        rm -f "$config.tacplus"
+      fi
+      answer=
+      if command -v curl >/dev/null 2>&1; then
+        answer=$(curl -fsS --max-time 10 "${url}config.json" 2>/dev/null)
+      elif command -v wget >/dev/null 2>&1; then
+        answer=$(wget -q -T 10 -O - "${url}config.json" 2>/dev/null)
+      fi
+      case $answer in
+        *'"dl"'*) ;;
+        *) echo "crates.io proxy $url unreachable: crates from crates.io"; exit 0 ;;
+      esac
+      if grep -qE '^[[:space:]]*(\[source\.("?)crates-io("?)\]|source\.("?)crates-io)' "$config"; then
+        echo "crates.io proxy $url: $config replaces crates-io itself: left as it is"
+        exit 0
+      fi
+      [ -z "$(tail -c 1 "$config")" ] || echo >> "$config"
+      printf '%s\n[source.crates-io]\nreplace-with = "tacplus-crates"\n[source.tacplus-crates]\nregistry = "%s"\n%s\n' \
+        "$begin" "$registry" "$end" >> "$config"
+      echo "crates.io proxy $url: crates from tacplus-crates ($config)"
+    ) || :
     tacplus_netrc=$(
       go='https://us-central1-go.pkg.dev/tacplus-dev/go'
       maven='https://us-central1-maven.pkg.dev/tacplus-dev/maven'
@@ -559,7 +595,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: build-light
       annotations:
-        checksum/configmap: e0ec94f23f97ab3ec596edbfbde04814933642dfaaa2b67f5d82d1068a5e4a80
+        checksum/configmap: 42be532ffcd6cabc51bad6cfd34276c23124602af42600ed617eec2271f2a004
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,build-light"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-build-light/versions/1"
@@ -766,6 +802,42 @@ data:
   config.template.toml: |
     [[runners]]
       pre_build_script = '''
+    (
+      registry='sparse+https://crates-1038314073791.us-central1.run.app/index/'
+      url=${registry#sparse+}
+      begin='# tacplus-crates: the crates.io proxy (tacplus-dev/cluster#83), written by the runner'
+      end='# tacplus-crates end'
+      dir=${CARGO_HOME:-${HOME:-/tmp}/.cargo}
+      if ! { mkdir -p "$dir" && touch "$dir/config.toml"; } 2>/dev/null; then
+        dir=${CI_BUILDS_DIR:-/builds}/.cargo
+        { mkdir -p "$dir" && touch "$dir/config.toml"; } 2>/dev/null ||
+          { echo "crates.io proxy $url: no writable Cargo config: crates from crates.io"; exit 0; }
+      fi
+      config=$dir/config.toml
+      if grep -qxF "$begin" "$config"; then
+        awk -v b="$begin" -v e="$end" '$0 == b { s = 1 } !s { print } $0 == e { s = 0 }' "$config" > "$config.tacplus" &&
+          cat "$config.tacplus" > "$config"
+        rm -f "$config.tacplus"
+      fi
+      answer=
+      if command -v curl >/dev/null 2>&1; then
+        answer=$(curl -fsS --max-time 10 "${url}config.json" 2>/dev/null)
+      elif command -v wget >/dev/null 2>&1; then
+        answer=$(wget -q -T 10 -O - "${url}config.json" 2>/dev/null)
+      fi
+      case $answer in
+        *'"dl"'*) ;;
+        *) echo "crates.io proxy $url unreachable: crates from crates.io"; exit 0 ;;
+      esac
+      if grep -qE '^[[:space:]]*(\[source\.("?)crates-io("?)\]|source\.("?)crates-io)' "$config"; then
+        echo "crates.io proxy $url: $config replaces crates-io itself: left as it is"
+        exit 0
+      fi
+      [ -z "$(tail -c 1 "$config")" ] || echo >> "$config"
+      printf '%s\n[source.crates-io]\nreplace-with = "tacplus-crates"\n[source.tacplus-crates]\nregistry = "%s"\n%s\n' \
+        "$begin" "$registry" "$end" >> "$config"
+      echo "crates.io proxy $url: crates from tacplus-crates ($config)"
+    ) || :
     tacplus_netrc=$(
       go='https://us-central1-go.pkg.dev/tacplus-dev/go'
       maven='https://us-central1-maven.pkg.dev/tacplus-dev/maven'
@@ -1058,7 +1130,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: build-report
       annotations:
-        checksum/configmap: dcde55d46e5faee9bde348945ac954d29d65ebb2683d25e3adad91f4504c902c
+        checksum/configmap: 705ca6ce90edf852aa0c0173158196e71c49650cf7be2efe2aef620f3ea22c86
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,build-report"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-build-report/versions/1"
@@ -1265,6 +1337,42 @@ data:
   config.template.toml: |
     [[runners]]
       pre_build_script = '''
+    (
+      registry='sparse+https://crates-1038314073791.us-central1.run.app/index/'
+      url=${registry#sparse+}
+      begin='# tacplus-crates: the crates.io proxy (tacplus-dev/cluster#83), written by the runner'
+      end='# tacplus-crates end'
+      dir=${CARGO_HOME:-${HOME:-/tmp}/.cargo}
+      if ! { mkdir -p "$dir" && touch "$dir/config.toml"; } 2>/dev/null; then
+        dir=${CI_BUILDS_DIR:-/builds}/.cargo
+        { mkdir -p "$dir" && touch "$dir/config.toml"; } 2>/dev/null ||
+          { echo "crates.io proxy $url: no writable Cargo config: crates from crates.io"; exit 0; }
+      fi
+      config=$dir/config.toml
+      if grep -qxF "$begin" "$config"; then
+        awk -v b="$begin" -v e="$end" '$0 == b { s = 1 } !s { print } $0 == e { s = 0 }' "$config" > "$config.tacplus" &&
+          cat "$config.tacplus" > "$config"
+        rm -f "$config.tacplus"
+      fi
+      answer=
+      if command -v curl >/dev/null 2>&1; then
+        answer=$(curl -fsS --max-time 10 "${url}config.json" 2>/dev/null)
+      elif command -v wget >/dev/null 2>&1; then
+        answer=$(wget -q -T 10 -O - "${url}config.json" 2>/dev/null)
+      fi
+      case $answer in
+        *'"dl"'*) ;;
+        *) echo "crates.io proxy $url unreachable: crates from crates.io"; exit 0 ;;
+      esac
+      if grep -qE '^[[:space:]]*(\[source\.("?)crates-io("?)\]|source\.("?)crates-io)' "$config"; then
+        echo "crates.io proxy $url: $config replaces crates-io itself: left as it is"
+        exit 0
+      fi
+      [ -z "$(tail -c 1 "$config")" ] || echo >> "$config"
+      printf '%s\n[source.crates-io]\nreplace-with = "tacplus-crates"\n[source.tacplus-crates]\nregistry = "%s"\n%s\n' \
+        "$begin" "$registry" "$end" >> "$config"
+      echo "crates.io proxy $url: crates from tacplus-crates ($config)"
+    ) || :
     tacplus_netrc=$(
       go='https://us-central1-go.pkg.dev/tacplus-dev/go'
       maven='https://us-central1-maven.pkg.dev/tacplus-dev/maven'
@@ -1557,7 +1665,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: build
       annotations:
-        checksum/configmap: f8ecf0b72d3d8639b03f61856b5a0952c9e813ee3f2e529e529a19e68d8ee243
+        checksum/configmap: b0538256beaad354d543810372211cbfdd308cbb18b2bdd24cba834393925b84
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,build"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-build/versions/1"
@@ -1764,6 +1872,42 @@ data:
   config.template.toml: |
     [[runners]]
       pre_build_script = '''
+    (
+      registry='sparse+https://crates-1038314073791.us-central1.run.app/index/'
+      url=${registry#sparse+}
+      begin='# tacplus-crates: the crates.io proxy (tacplus-dev/cluster#83), written by the runner'
+      end='# tacplus-crates end'
+      dir=${CARGO_HOME:-${HOME:-/tmp}/.cargo}
+      if ! { mkdir -p "$dir" && touch "$dir/config.toml"; } 2>/dev/null; then
+        dir=${CI_BUILDS_DIR:-/builds}/.cargo
+        { mkdir -p "$dir" && touch "$dir/config.toml"; } 2>/dev/null ||
+          { echo "crates.io proxy $url: no writable Cargo config: crates from crates.io"; exit 0; }
+      fi
+      config=$dir/config.toml
+      if grep -qxF "$begin" "$config"; then
+        awk -v b="$begin" -v e="$end" '$0 == b { s = 1 } !s { print } $0 == e { s = 0 }' "$config" > "$config.tacplus" &&
+          cat "$config.tacplus" > "$config"
+        rm -f "$config.tacplus"
+      fi
+      answer=
+      if command -v curl >/dev/null 2>&1; then
+        answer=$(curl -fsS --max-time 10 "${url}config.json" 2>/dev/null)
+      elif command -v wget >/dev/null 2>&1; then
+        answer=$(wget -q -T 10 -O - "${url}config.json" 2>/dev/null)
+      fi
+      case $answer in
+        *'"dl"'*) ;;
+        *) echo "crates.io proxy $url unreachable: crates from crates.io"; exit 0 ;;
+      esac
+      if grep -qE '^[[:space:]]*(\[source\.("?)crates-io("?)\]|source\.("?)crates-io)' "$config"; then
+        echo "crates.io proxy $url: $config replaces crates-io itself: left as it is"
+        exit 0
+      fi
+      [ -z "$(tail -c 1 "$config")" ] || echo >> "$config"
+      printf '%s\n[source.crates-io]\nreplace-with = "tacplus-crates"\n[source.tacplus-crates]\nregistry = "%s"\n%s\n' \
+        "$begin" "$registry" "$end" >> "$config"
+      echo "crates.io proxy $url: crates from tacplus-crates ($config)"
+    ) || :
     tacplus_netrc=$(
       go='https://us-central1-go.pkg.dev/tacplus-dev/go'
       maven='https://us-central1-maven.pkg.dev/tacplus-dev/maven'
@@ -2065,7 +2209,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: control
       annotations:
-        checksum/configmap: 7ef60653519160c57f41636b0aae7b5289fdfdc0c4a32b2aaa50093f1b5d0fae
+        checksum/configmap: 09af33b849190f075609a197722b00e29ce3ef8e32afd6ba5796e72f958f6b0a
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,control"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-control/versions/1"
@@ -2272,6 +2416,42 @@ data:
   config.template.toml: |
     [[runners]]
       pre_build_script = '''
+    (
+      registry='sparse+https://crates-1038314073791.us-central1.run.app/index/'
+      url=${registry#sparse+}
+      begin='# tacplus-crates: the crates.io proxy (tacplus-dev/cluster#83), written by the runner'
+      end='# tacplus-crates end'
+      dir=${CARGO_HOME:-${HOME:-/tmp}/.cargo}
+      if ! { mkdir -p "$dir" && touch "$dir/config.toml"; } 2>/dev/null; then
+        dir=${CI_BUILDS_DIR:-/builds}/.cargo
+        { mkdir -p "$dir" && touch "$dir/config.toml"; } 2>/dev/null ||
+          { echo "crates.io proxy $url: no writable Cargo config: crates from crates.io"; exit 0; }
+      fi
+      config=$dir/config.toml
+      if grep -qxF "$begin" "$config"; then
+        awk -v b="$begin" -v e="$end" '$0 == b { s = 1 } !s { print } $0 == e { s = 0 }' "$config" > "$config.tacplus" &&
+          cat "$config.tacplus" > "$config"
+        rm -f "$config.tacplus"
+      fi
+      answer=
+      if command -v curl >/dev/null 2>&1; then
+        answer=$(curl -fsS --max-time 10 "${url}config.json" 2>/dev/null)
+      elif command -v wget >/dev/null 2>&1; then
+        answer=$(wget -q -T 10 -O - "${url}config.json" 2>/dev/null)
+      fi
+      case $answer in
+        *'"dl"'*) ;;
+        *) echo "crates.io proxy $url unreachable: crates from crates.io"; exit 0 ;;
+      esac
+      if grep -qE '^[[:space:]]*(\[source\.("?)crates-io("?)\]|source\.("?)crates-io)' "$config"; then
+        echo "crates.io proxy $url: $config replaces crates-io itself: left as it is"
+        exit 0
+      fi
+      [ -z "$(tail -c 1 "$config")" ] || echo >> "$config"
+      printf '%s\n[source.crates-io]\nreplace-with = "tacplus-crates"\n[source.tacplus-crates]\nregistry = "%s"\n%s\n' \
+        "$begin" "$registry" "$end" >> "$config"
+      echo "crates.io proxy $url: crates from tacplus-crates ($config)"
+    ) || :
     tacplus_netrc=$(
       go='https://us-central1-go.pkg.dev/tacplus-dev/go'
       maven='https://us-central1-maven.pkg.dev/tacplus-dev/maven'
@@ -2573,7 +2753,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: infra
       annotations:
-        checksum/configmap: 8878cc675fec84f674dcfed30a8ef3e524a7d800c8416e4e48a2c8571b01cf12
+        checksum/configmap: 54dab4636a1e9ddd9a044af2e3cc81110d3329cd1e1cef225454e0f13da0411e
         tacplus.dev/runner-protected: "true"
         tacplus.dev/runner-tags: "cloud,cluster,deploy"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-infra/versions/1"
@@ -2780,6 +2960,42 @@ data:
   config.template.toml: |
     [[runners]]
       pre_build_script = '''
+    (
+      registry='sparse+https://crates-1038314073791.us-central1.run.app/index/'
+      url=${registry#sparse+}
+      begin='# tacplus-crates: the crates.io proxy (tacplus-dev/cluster#83), written by the runner'
+      end='# tacplus-crates end'
+      dir=${CARGO_HOME:-${HOME:-/tmp}/.cargo}
+      if ! { mkdir -p "$dir" && touch "$dir/config.toml"; } 2>/dev/null; then
+        dir=${CI_BUILDS_DIR:-/builds}/.cargo
+        { mkdir -p "$dir" && touch "$dir/config.toml"; } 2>/dev/null ||
+          { echo "crates.io proxy $url: no writable Cargo config: crates from crates.io"; exit 0; }
+      fi
+      config=$dir/config.toml
+      if grep -qxF "$begin" "$config"; then
+        awk -v b="$begin" -v e="$end" '$0 == b { s = 1 } !s { print } $0 == e { s = 0 }' "$config" > "$config.tacplus" &&
+          cat "$config.tacplus" > "$config"
+        rm -f "$config.tacplus"
+      fi
+      answer=
+      if command -v curl >/dev/null 2>&1; then
+        answer=$(curl -fsS --max-time 10 "${url}config.json" 2>/dev/null)
+      elif command -v wget >/dev/null 2>&1; then
+        answer=$(wget -q -T 10 -O - "${url}config.json" 2>/dev/null)
+      fi
+      case $answer in
+        *'"dl"'*) ;;
+        *) echo "crates.io proxy $url unreachable: crates from crates.io"; exit 0 ;;
+      esac
+      if grep -qE '^[[:space:]]*(\[source\.("?)crates-io("?)\]|source\.("?)crates-io)' "$config"; then
+        echo "crates.io proxy $url: $config replaces crates-io itself: left as it is"
+        exit 0
+      fi
+      [ -z "$(tail -c 1 "$config")" ] || echo >> "$config"
+      printf '%s\n[source.crates-io]\nreplace-with = "tacplus-crates"\n[source.tacplus-crates]\nregistry = "%s"\n%s\n' \
+        "$begin" "$registry" "$end" >> "$config"
+      echo "crates.io proxy $url: crates from tacplus-crates ($config)"
+    ) || :
     tacplus_netrc=$(
       go='https://us-central1-go.pkg.dev/tacplus-dev/go'
       maven='https://us-central1-maven.pkg.dev/tacplus-dev/maven'
@@ -3069,7 +3285,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: kick
       annotations:
-        checksum/configmap: e81634a24c0aa0102db19873d86ef57fff274d6322114389c67de2de35628fad
+        checksum/configmap: 8326681bfdd04843ebe473b04f2d1d60acba983979923a4ef21ff496fa582cd1
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,kick"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-kick/versions/1"
@@ -3276,6 +3492,42 @@ data:
   config.template.toml: |
     [[runners]]
       pre_build_script = '''
+    (
+      registry='sparse+https://crates-1038314073791.us-central1.run.app/index/'
+      url=${registry#sparse+}
+      begin='# tacplus-crates: the crates.io proxy (tacplus-dev/cluster#83), written by the runner'
+      end='# tacplus-crates end'
+      dir=${CARGO_HOME:-${HOME:-/tmp}/.cargo}
+      if ! { mkdir -p "$dir" && touch "$dir/config.toml"; } 2>/dev/null; then
+        dir=${CI_BUILDS_DIR:-/builds}/.cargo
+        { mkdir -p "$dir" && touch "$dir/config.toml"; } 2>/dev/null ||
+          { echo "crates.io proxy $url: no writable Cargo config: crates from crates.io"; exit 0; }
+      fi
+      config=$dir/config.toml
+      if grep -qxF "$begin" "$config"; then
+        awk -v b="$begin" -v e="$end" '$0 == b { s = 1 } !s { print } $0 == e { s = 0 }' "$config" > "$config.tacplus" &&
+          cat "$config.tacplus" > "$config"
+        rm -f "$config.tacplus"
+      fi
+      answer=
+      if command -v curl >/dev/null 2>&1; then
+        answer=$(curl -fsS --max-time 10 "${url}config.json" 2>/dev/null)
+      elif command -v wget >/dev/null 2>&1; then
+        answer=$(wget -q -T 10 -O - "${url}config.json" 2>/dev/null)
+      fi
+      case $answer in
+        *'"dl"'*) ;;
+        *) echo "crates.io proxy $url unreachable: crates from crates.io"; exit 0 ;;
+      esac
+      if grep -qE '^[[:space:]]*(\[source\.("?)crates-io("?)\]|source\.("?)crates-io)' "$config"; then
+        echo "crates.io proxy $url: $config replaces crates-io itself: left as it is"
+        exit 0
+      fi
+      [ -z "$(tail -c 1 "$config")" ] || echo >> "$config"
+      printf '%s\n[source.crates-io]\nreplace-with = "tacplus-crates"\n[source.tacplus-crates]\nregistry = "%s"\n%s\n' \
+        "$begin" "$registry" "$end" >> "$config"
+      echo "crates.io proxy $url: crates from tacplus-crates ($config)"
+    ) || :
     tacplus_netrc=$(
       go='https://us-central1-go.pkg.dev/tacplus-dev/go'
       maven='https://us-central1-maven.pkg.dev/tacplus-dev/maven'
@@ -3575,7 +3827,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: manager
       annotations:
-        checksum/configmap: a0f18f02b4b04491de8ba6b25029c38281250dbbca6d45a7f038b8ee435c36ae
+        checksum/configmap: 093b0b9ca1dab41b7dd0ac085f11b309f4e042922c2cafdd3fb6bfd566b3b16e
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,manager"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-manager/versions/1"
@@ -3782,6 +4034,42 @@ data:
   config.template.toml: |
     [[runners]]
       pre_build_script = '''
+    (
+      registry='sparse+https://crates-1038314073791.us-central1.run.app/index/'
+      url=${registry#sparse+}
+      begin='# tacplus-crates: the crates.io proxy (tacplus-dev/cluster#83), written by the runner'
+      end='# tacplus-crates end'
+      dir=${CARGO_HOME:-${HOME:-/tmp}/.cargo}
+      if ! { mkdir -p "$dir" && touch "$dir/config.toml"; } 2>/dev/null; then
+        dir=${CI_BUILDS_DIR:-/builds}/.cargo
+        { mkdir -p "$dir" && touch "$dir/config.toml"; } 2>/dev/null ||
+          { echo "crates.io proxy $url: no writable Cargo config: crates from crates.io"; exit 0; }
+      fi
+      config=$dir/config.toml
+      if grep -qxF "$begin" "$config"; then
+        awk -v b="$begin" -v e="$end" '$0 == b { s = 1 } !s { print } $0 == e { s = 0 }' "$config" > "$config.tacplus" &&
+          cat "$config.tacplus" > "$config"
+        rm -f "$config.tacplus"
+      fi
+      answer=
+      if command -v curl >/dev/null 2>&1; then
+        answer=$(curl -fsS --max-time 10 "${url}config.json" 2>/dev/null)
+      elif command -v wget >/dev/null 2>&1; then
+        answer=$(wget -q -T 10 -O - "${url}config.json" 2>/dev/null)
+      fi
+      case $answer in
+        *'"dl"'*) ;;
+        *) echo "crates.io proxy $url unreachable: crates from crates.io"; exit 0 ;;
+      esac
+      if grep -qE '^[[:space:]]*(\[source\.("?)crates-io("?)\]|source\.("?)crates-io)' "$config"; then
+        echo "crates.io proxy $url: $config replaces crates-io itself: left as it is"
+        exit 0
+      fi
+      [ -z "$(tail -c 1 "$config")" ] || echo >> "$config"
+      printf '%s\n[source.crates-io]\nreplace-with = "tacplus-crates"\n[source.tacplus-crates]\nregistry = "%s"\n%s\n' \
+        "$begin" "$registry" "$end" >> "$config"
+      echo "crates.io proxy $url: crates from tacplus-crates ($config)"
+    ) || :
     tacplus_netrc=$(
       go='https://us-central1-go.pkg.dev/tacplus-dev/go'
       maven='https://us-central1-maven.pkg.dev/tacplus-dev/maven'
@@ -4074,7 +4362,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: nightly
       annotations:
-        checksum/configmap: 10935affff4d700a43504157ab7149230ea20722bcc71f4e1fd39b350cf1ea9a
+        checksum/configmap: 9f8c8fa36bb382bdb172ad0e6064269812d46fedac2240e9cde43a419acb60cc
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,build-nightly"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-nightly/versions/1"
