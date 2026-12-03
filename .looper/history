@@ -1,0 +1,1 @@
+- 2026-12-03 looper issue CI jobs: fetch crates through tacplus-dev's crates.io proxy, falling back to crates.io (cloud#136) (#83)
