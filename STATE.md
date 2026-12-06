@@ -4,7 +4,7 @@ Overwritten to stay current (loopers and agents). Last updated: 2026-12-02 by th
 
 - **Version / line:** unreleased (main); no tacplus floor (shell and yq, no tacplus build). CI image
   `ghcr.io/tacplus-dev/tacplus/build:2.6` (#12; tacplus' latest line); `build.lock` and `gitlab-runner/pin.yaml`'s
-  `job:` pin its rebuild 20261129-d295f75 by that dated tag (#76; 20261128-336b3fa since #71, 20261128-7319ce5 since #69, 20261126-57a6521 since #66), never the moving `build:2.6` (#54).
+  `job:` pin its rebuild 20261130-d295f75 by that dated tag (#85; 20261129-d295f75 since #76, 20261128-336b3fa since #71, 20261128-7319ce5 since #69, 20261126-57a6521 since #66), never the moving `build:2.6` (#54).
   The runners run `job:` through tacplus-dev/cloud's pull-through cache of ghcr.io (#81, cloud#134: `pin.yaml`'s
   `ghcr_cache`, `us-central1-docker.pkg.dev/tacplus-dev/ghcr/<path>@<digest>`), never through the Cloud NAT; and
   since #88 so do the images the pipelines name themselves (`image:`, `services:`): the MutatingAdmissionPolicy
@@ -121,7 +121,7 @@ root without a writable emptyDir where GitLab Runner writes); a way back with no
   `infra`), cloud pipeline 3072736206; the VM `cluster` runner 58534920 is paused, and tacplus-dev/cloud#11 removes the
   VMs. `control` (58541761) is live since 2026-11-16 01:28Z (tacplus-dev/looper#84). `build` (58541760) stays paused
   until the hub unpauses it in GitLab (README, What the hub does, 7); until then the VM build runner takes
-  tacplus-dev/build's scheduled jobs. Rootless BuildKit is in the build image main pins (20261129-d295f75 is past
+  tacplus-dev/build's scheduled jobs. Rootless BuildKit is in the build image main pins (20261130-d295f75 is past
   a08eff03, tacplus-dev/tacplus#315, closed 2026-12-01), but the GitLab build jobs' cache variables (the `ci` bucket and
   registry) and `security_opt` on cloud's `jobs.build` are not wired up yet (#315's closing comment). `kick` (#36; registered by cloud's `gitlab` stack, cloud#81) takes no job until
   the hub re-pins to a commit with it and tacplus-dev/looper#197 tags `.control` (the kicker, the plan) `arm64, kick`;
@@ -164,8 +164,8 @@ root without a writable emptyDir where GitLab Runner writes); a way back with no
   general place in the render yet; kernel's TokenReview right (#67) is the one it has.
 - **Known vulnerabilities:** 10 accepted in `security-exceptions.yaml` until 2026-12-04 (#5), none with a fixed
   release of its tool: kubectl v1.34.13 (x/net, x/text, otel) and gke-gcloud-auth-plugin 0.5.21 (x/net/html), and
-  x/crypto/openpgp (GO-2026-5932) in our runner images. gitleaks, OSV-Scanner, crane and trivy (v0.76.2, x/net v0.62.0
-  its own, #23) are built with the fixed modules instead (`ci/tools.sh`, #10, #23): GO-2026-6865 (compress v1.20.2)
+  x/crypto/openpgp (GO-2026-5932) in our runner images. gitleaks, OSV-Scanner, crane and trivy (v0.77.0, x/net v0.62.0
+  and compress v1.20.3 its own, #23, #85) are built with the fixed modules instead (`ci/tools.sh`, #10, #23): GO-2026-6865 (compress v1.20.2)
   and GO-2026-6888 (brotli v1.2.7), and gitleaks' xz (v0.5.15), none accepted.
   Our runner and helper images (#21): only GO-2026-5932 (x/crypto/openpgp, no fixed release), in its
   entry; #9's, #11's, #15's and #21's 17 entries for upstream's images are gone. GO-2026-6859
@@ -173,11 +173,11 @@ root without a writable emptyDir where GitLab Runner writes); a way back with no
   only, no release of either with the fix (PROPOSALS.md; renewed 14 days, #56). CI-tool findings with no fixed
   release got 14-day entries for their binary alone (tacplus-dev/roadmap decisions/security-gates-ship-only-2026-11-23.md;
   #56, until 2026-12-08), kept since #55 made them report-only, though each still fails the job once expired (PROPOSALS.md): GO-2026-6974 (otel/trace, fixed in v1.47.0)
-  in osv-scanner v2.7.0 and trivy v0.76.2, the latest releases still on v1.45.0 and v1.46.0, and in kubectl; GO-2026-5026
+  in osv-scanner v2.7.0, the latest release still on v1.45.0, and in kubectl (trivy's went with v0.77.0, otel v1.47.0, #85); GO-2026-5026
   (x/net idna) and GO-2026-6975 (otel baggage) in kubectl (main's pipeline 3106261843 failed at `security` on them). Every Go tool `ci/tools.sh` builds, Trivy too since #21,
   is built with go1.27.4. deploymentproxy
   0.2.2's image (#22): only GO-2026-6859 (Trivy's CVE-2026-97054, its go1.27.3), with no severity, so not failing the
-  policy (2026-11-15). The CI image `build:2.6` (its rebuild 20261129-d295f75 since #76, 20261128-336b3fa since #71, 20261128-7319ce5 since #69, 20261126-57a6521 since #66, by its dated tag (#54), also `gitlab-runner/pin.yaml`'s `job:`, #12): only
+  policy (2026-11-15). The CI image `build:2.6` (its rebuild 20261130-d295f75 since #85, 20261129-d295f75 since #76, 20261128-336b3fa since #71, 20261128-7319ce5 since #69, 20261126-57a6521 since #66, by its dated tag (#54), also `gitlab-runner/pin.yaml`'s `job:`, #12): only
   GO-2026-5932 in its gh and docker-buildx, in its entry, and no HIGH or CRITICAL with a fixed version (Trivy, linux/arm64, 2026-11-27); libzstd's CVE-2026-124851 in 20261123-57a6521 (#54's) went with the move to 20261126-57a6521, with no exception on main (#66); 2.6.13's 159 HIGH Debian findings with a fix (krb5,
   linux-libc-dev, ...) and docker-buildx's containerd CVE-2026-95839 (its entry gone) went with the move to that rebuild (#48); #15's CVE-2026-78661 entry went when its gh got x/net v0.62.0 (tacplus-dev/tacplus#350, #32); 2.6.10's six linux-libc-dev CVEs went with the move to 2.6.12 (#24), and #16's zlib1g
   exceptions with 2.6.10, which had the fix. #8's 7 Debian CVEs in `build:2.5` went with the move to 2.6. The job has not run in GitLab yet (no runner).
