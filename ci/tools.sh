@@ -41,8 +41,9 @@ security_go_tools=(
   "github.com/google/osv-scanner/v2@v2.7.0 h1:7aOrJ9vB7qbzxC3R+QCXs03SHQiRuM80RJdqZhUEl2g= github.com/google/osv-scanner/v2/cmd/osv-scanner github.com/klauspost/compress@v1.20.2"
   "golang.org/x/vuln@v1.9.0 h1:12VaqnI9kJfqwRoPptxoqsUhQtdfrSbdksT7X/KY/sc= golang.org/x/vuln/cmd/govulncheck"
   # Trivy's release binary is not go1.27.4's, without GO-2026-6859's fix: built here instead, as
-  # tacplus-dev/cloud#39 builds it (#21). 0.76.2 requires x/net v0.62.0 itself, but still compress v1.20.1 (#23).
-  "github.com/aquasecurity/trivy@v0.76.2 h1:RYBcQklHCFOHg/sfYSfe8v4/W5H2rAZrP5THPWY5F+A= github.com/aquasecurity/trivy/cmd/trivy github.com/klauspost/compress@v1.20.2"
+  # tacplus-dev/cloud#39 builds it (#21). 0.77.0 requires x/net v0.62.0, compress v1.20.3 and otel v1.47.0 itself
+  # (GO-2026-6974's fix, #85).
+  "github.com/aquasecurity/trivy@v0.77.0 h1:B3EW+sy125g++U1Qp6L4WUd1Yw4JKMM1KI7hQxH+oIA= github.com/aquasecurity/trivy/cmd/trivy"
 )
 # kubectl at the cluster's minor (ci/validate.sh's schemas), from the Kubernetes release.
 kubectl_version=v1.34.13
