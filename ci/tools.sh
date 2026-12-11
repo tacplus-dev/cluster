@@ -24,8 +24,9 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 # The toolchain every Go tool here is built with (fetched by go itself, checked against the checksum database), so
-# that their standard library is this one's, whatever the image's go is: go1.27.4, with GO-2026-6859's fix (#21).
-go_toolchain=go1.27.4
+# that their standard library is this one's, whatever the image's go is: go1.27.5, the latest patch, as in
+# ci/runner-images.sh (cloud#134). go1.27.4 had GO-2026-6859's fix (#21).
+go_toolchain=go1.27.5
 # module@version  h1 hash  package  [module@fixed-version...]
 # A tool built from source is built with each fixed module it names (the policy of tacplus-dev/cloud#24, #10): the
 # dependency's release with an advisory's fix, where no release of the tool has it yet. Drop each once the tool's
@@ -38,22 +39,25 @@ go_tools=(
   "github.com/google/go-containerregistry@v0.22.1 h1:RZuuSYhTvlDvtsK+NkutoCZ//C0X2ebLK8X8l3ULs84= github.com/google/go-containerregistry/cmd/crane github.com/klauspost/compress@v1.20.2"
 )
 security_go_tools=(
-  "github.com/google/osv-scanner/v2@v2.7.0 h1:7aOrJ9vB7qbzxC3R+QCXs03SHQiRuM80RJdqZhUEl2g= github.com/google/osv-scanner/v2/cmd/osv-scanner github.com/klauspost/compress@v1.20.2"
+  # 2.7.1 requires compress v1.20.2 but still otel v1.45.0: build with v1.47.0, GO-2026-6974's fix (cloud#134).
+  "github.com/google/osv-scanner/v2@v2.7.1 h1:U7tpL4Gjajxb/laKd9Is1YswSZVu/mbLhReVlUpi57g= github.com/google/osv-scanner/v2/cmd/osv-scanner go.opentelemetry.io/otel@v1.47.0"
   "golang.org/x/vuln@v1.9.0 h1:12VaqnI9kJfqwRoPptxoqsUhQtdfrSbdksT7X/KY/sc= golang.org/x/vuln/cmd/govulncheck"
-  # Trivy's release binary is not go1.27.4's, without GO-2026-6859's fix: built here instead, as
-  # tacplus-dev/cloud#39 builds it (#21). 0.76.2 requires x/net v0.62.0 itself, but still compress v1.20.1 (#23).
-  "github.com/aquasecurity/trivy@v0.76.2 h1:RYBcQklHCFOHg/sfYSfe8v4/W5H2rAZrP5THPWY5F+A= github.com/aquasecurity/trivy/cmd/trivy github.com/klauspost/compress@v1.20.2"
+  # Trivy's release binary is not go1.27.5's, without GO-2026-6859's fix: built here instead, as
+  # tacplus-dev/cloud#39 builds it (#21). 0.77.0 requires x/net v0.62.0, compress v1.20.3 and otel v1.47.0
+  # (GO-2026-6974's fix) itself (#23, cloud#134).
+  "github.com/aquasecurity/trivy@v0.77.0 h1:B3EW+sy125g++U1Qp6L4WUd1Yw4JKMM1KI7hQxH+oIA= github.com/aquasecurity/trivy/cmd/trivy"
 )
-# kubectl at the cluster's minor (ci/validate.sh's schemas), from the Kubernetes release.
+# kubectl from the Kubernetes release (ci/validate.sh's schemas). v1.34.13 is 1.34's last patch (stable-1.34.txt,
+# 2026-12-11); its findings are CI tooling's, reported (PROPOSALS.md: kubectl at the cluster's minor).
 kubectl_version=v1.34.13
 kubectl_sha256_amd64=b4bb494e9466a7a94bb851414548bc0d3e2f8da90757e6eccc3371e648648591
 kubectl_sha256_arm64=66e8283d52d9bc1f9c0e9daade7c971cd20db5a379306862897dfb25395f3e03
-# gke-gcloud-auth-plugin 0.5.21, the Cloud SDK component (Cloud SDK 592.0.0's components-2.json), not the CI image's
+# gke-gcloud-auth-plugin 0.5.22, the Cloud SDK component (Cloud SDK 595.0.0's components-2.json), not the CI image's
 # own (an older SDK's, built with an older Go).
-gke_plugin_version=0.5.21
-gke_plugin_build=20261030071842
-gke_plugin_sha256_amd64=b8d3bf3ebce3aff0146d85457146869ea66da7dc62d291e176cb88b6e73dd452
-gke_plugin_sha256_arm64=773ce0d886108cc47d19816449948b4187bc2b54bb26ec55729e2f34e3f45dcc
+gke_plugin_version=0.5.22
+gke_plugin_build=20261204081843
+gke_plugin_sha256_amd64=2489779e03656aaf4b850913651e31c5cf003e048a3723456b50193c65475cf5
+gke_plugin_sha256_arm64=e138f7ae33eb4b7ada811034b37dde90aea0c670d4e378ce12d999901affabc0
 # kube-apiserver and etcd as envtest ships them (kubernetes-sigs/controller-tools' envtest release), at 1.36, the
 # cluster's release channel's (REGULAR's) default since 2026-10 and the first minor serving MutatingAdmissionPolicy as
 # v1 (#88).
