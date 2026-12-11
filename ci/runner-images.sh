@@ -4,9 +4,10 @@
 #
 # GitLab Runner's runner and helper images, built here from source (#21): upstream's (gitlab-runner/pin.yaml's
 # build: block names its release) are built with go1.26.10 (GO-2026-6859), x/net v0.58.0 and go-jose v4.1.4, on
-# Alpine packages since fixed (git 2.54.0-r0). This builds the same release's two binaries with go1.27.4 and at least
-# x/net v0.62.0, klauspost/compress v1.20.2 and go-jose v4.1.6 (each only raised: v19.6.0 requires compress v1.20.3,
-# which stays, #52), each binary refused unless its SHA-256 is build:'s runner_sha256 or helper_sha256, and puts
+# Alpine packages since fixed (git 2.54.0-r0). This builds the same release's two binaries with go1.27.5 and at least
+# x/net v0.64.0, klauspost/compress v1.20.2, go-jose v4.1.6 and saracen/fastzip v0.2.1 (GO-2026-6984) (each only
+# raised: v19.6.0 requires compress v1.20.3, which stays, #52), each binary refused unless its SHA-256 is build:'s
+# runner_sha256 or helper_sha256, and puts
 # each on a pinned alpine:3.24 with upstream's packages, files and config (its base images' Dockerfiles, at the commit
 # build.base_images), without docker-machine (the Kubernetes executor never runs it). No container runtime: the
 # packages are installed into the root file system by Alpine's static apk (unprivileged, no scripts: their only
@@ -42,8 +43,8 @@ die() { echo "runner-images.sh: $*" >&2; exit 1; }
 say() { echo "runner-images.sh: $*" >&2; }
 
 # The binaries' recipe.
-go_version=go1.27.4
-deps=(golang.org/x/net@v0.62.0 github.com/klauspost/compress@v1.20.2 github.com/go-jose/go-jose/v4@v4.1.6)
+go_version=go1.27.5
+deps=(golang.org/x/net@v0.64.0 github.com/klauspost/compress@v1.20.2 github.com/go-jose/go-jose/v4@v4.1.6 github.com/saracen/fastzip@v0.2.1)
 # Alpine's static apk, run on this machine (linux/amd64 or linux/arm64), from the same release as the images.
 alpine=https://dl-cdn.alpinelinux.org/alpine/v3.24
 apk_tools=3.0.12-r0

@@ -47,8 +47,8 @@ Overwritten to stay current (loopers and agents). Last updated: 2026-12-02 by th
   night through tacplus-ci's KMS key `tacplus-reader`, saying so, and nothing here names jody1-328023's key). CI in the cluster (#6):
   `out/20-ci.yaml`, the namespace `ci` with GitLab Runner's chart 0.95.0 (runner 19.6.0, #52; chart by archive digest,
   images by digest, `gitlab-runner/`, rendered by `helm template`, helm v4.3.1 pinned in `ci/tools.sh`); the runner
-  and helper images our own build since #21 (`ci/runner-images.sh`: 19.6.0 at `9e4c6b50` with go1.27.4 and otel v1.47.0,
-  each fixed module only raised, to x/net v0.62.0, go-jose v4.1.6 and compress v1.20.2 at least (19.6.0's own
+  and helper images our own build since #21 (`ci/runner-images.sh`: 19.6.0 at `9e4c6b50` with go1.27.5 and otel v1.47.0,
+  each fixed module only raised, to x/net v0.64.0, go-jose v4.1.6, saracen/fastzip v0.2.1 and compress v1.20.2 at least (19.6.0's own
   compress v1.20.3 stays), `pin.yaml`'s `build:` the only GitLab Runner pin (#65: `validate` no longer checks it
   against tacplus-dev/cloud's runner block, which cloud#113 retires); on `alpine:3.24`,
   no docker-machine; reproducible, refused unless the pinned digest; the job `runner-images` pushes them on main to

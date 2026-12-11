@@ -474,7 +474,7 @@ tests/render_test.sh`; review the diff of `release/` and the fixture.
 The runner manager's image and the jobs' helper image are built here (#21; the hub's decision on #21), not
 upstream's: GitLab's 19.5.3 images, when #21 moved to our own, were built with go1.26.10 (GO-2026-6859) and git
 2.54.0-r0, and no newer release existed. `ci/runner-images.sh` builds GitLab Runner's release at its commit (`gitlab-runner/pin.yaml`'s `build:`)
-with go1.27.4 and at least x/net v0.62.0, klauspost/compress v1.20.2 and go-jose v4.1.6 (a module the release
+with go1.27.5 and at least x/net v0.64.0, klauspost/compress v1.20.2, go-jose v4.1.6 and saracen/fastzip v0.2.1 (a module the release
 already requires newer, as 19.6.0's compress v1.20.3, stays), with upstream's ldflags, CGO off and `-trimpath`
 (this repository's recipe: each binary is refused unless its SHA-256 is `build.runner_sha256` or
 `build.helper_sha256`), and puts each binary on `alpine:3.24` (pinned by digest) with upstream's packages, files and config, from its base images'

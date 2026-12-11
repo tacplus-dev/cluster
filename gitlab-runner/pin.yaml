@@ -13,9 +13,9 @@ chart:
   index: https://charts.gitlab.io/index.yaml
   digest: sha256:7407579039f4d18339e2a1d66da2f99c01c35478299e7078ba599724f933c1f8
 # The runner manager (the chart's Deployment): the chart's appVersion, its alpine variant, our build (build: below).
-runner: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:eaafed2e69ef56cfc0746f1a6cf55745b94992ab9ebb76286d2f29d9019f0a13
+runner: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:88aa1cd2e8b81b9864587fce8dfaf2bd24fa9ec79e642144391d33a0dd335ae0
 # The helper container of every job pod (clones, caches, artifacts), the same version, our build.
-helper: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:88571d11547abbe442d9bff7f4522cd99913a5a2201916618484403e2f4773c9
+helper: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:9b4f7f1715ab4222e74b074467a8bceaaa9d7dba97559259924640a84a7cba78
 # The runner and helper images' recipe (ci/runner-images.sh, #21): GitLab Runner's release (the chart's appVersion),
 # built with go1.27.4 and the fixed modules, on alpine:3.24, into tacplus-dev/cloud's registry ci-images (its dev
 # stack; cluster-admin-pipeline its only writer, the cluster's nodes its readers). The only GitLab Runner pin: nothing
@@ -25,8 +25,8 @@ build:
   version: v19.6.0
   branch: 19-6-stable
   commit: 9e4c6b50fd8a81ceaf2ee5c0b4d5d1c6c16067b0
-  runner_sha256: c48789d1b21f34c017302320aeeef22ea589ec161a553d830f3e310880bfacee
-  helper_sha256: 3ba11b57f56f645201870b67fb2336f85e69ba8723a349cc9d55ebbc04859521
+  runner_sha256: d29d30f455dce466da8fa58ae47e6aa0bde87dd54bbf7d791e58ae8bdaffd054
+  helper_sha256: 88b4eebd345c73d7408e3314968437671d9d55b2ea047e15b5136be723b7c288
   # gitlab-org/ci-cd/runner-tools/base-images v0.0.62, the release's RUNNER_IMAGES_VERSION: its Dockerfiles'
   # entrypoints, helper scripts and packages.
   base_images: 4aa148e30971bb9ba63665b55ff011b8ace4e863
