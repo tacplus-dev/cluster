@@ -74,3 +74,4 @@ Append-only: add entries at the end, never edit or remove one (CI enforces it). 
 - 2026-11-30 looper issue Runners: pull ghcr.io images through tacplus-dev's ghcr.io cache, if-not-present by digest (cloud#134) (#81)
 - 2026-12-02 looper issue Managers wait behind reports for control slots: a manager runner of its own on the always-on pool (17 control slots full, managers pending) (#60)
 - 2026-12-02 looper issue Job pods: pull the pipelines' own ghcr.io images through the ghcr.io cache; GKE's containerd mirror cannot authenticate to it (cloud#134) (#88)
+- 2026-12-11 project looper cloud#134: Alpine v3.24 dropped apk-tools-static 3.0.9-r0 (404 on both arches; the runner-images build stopped): the pin is 3.0.12-r0 (sha256 per arch; its signature verified with the keys of the pinned alpine:3.24), and runner: and helper: move to the digests two builds agree on (eaafed2e, 88571d11; Alpine's newer package builds); the render fixture follows.

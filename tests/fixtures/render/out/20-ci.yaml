@@ -400,7 +400,7 @@ data:
       [runners.kubernetes]
         namespace = "ci"
         image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673d6cd159a94aa5c42ff3aa09bf9fb683a733d810ae15c7b0"
-        helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:781927eb2dddcd0e207e9f9bb3f005af6fc85c3dc9946a0cb37b3ac1f5fd40a0"
+        helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:88571d11547abbe442d9bff7f4522cd99913a5a2201916618484403e2f4773c9"
         service_account = "ci-job"
         automount_service_account_token = false
         privileged = false
@@ -595,7 +595,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: build-light
       annotations:
-        checksum/configmap: 42be532ffcd6cabc51bad6cfd34276c23124602af42600ed617eec2271f2a004
+        checksum/configmap: 3aca26b385ec6f1e8437706368c3bb0d3a701aa2ecb0dd84e0ee661c935017c4
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,build-light"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-build-light/versions/1"
@@ -612,7 +612,7 @@ spec:
       serviceAccountName: "gitlab-runner-build-light"
       containers:
         - name: gitlab-runner-build-light
-          image: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:9cf04e45e5a233a3e00713d9234a5723429a4c4a447df4b8cad326cb8ef7983b
+          image: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:eaafed2e69ef56cfc0746f1a6cf55745b94992ab9ebb76286d2f29d9019f0a13
           imagePullPolicy: "IfNotPresent"
           securityContext:
             allowPrivilegeEscalation: false
@@ -932,7 +932,7 @@ data:
       [runners.kubernetes]
         namespace = "ci"
         image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673d6cd159a94aa5c42ff3aa09bf9fb683a733d810ae15c7b0"
-        helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:781927eb2dddcd0e207e9f9bb3f005af6fc85c3dc9946a0cb37b3ac1f5fd40a0"
+        helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:88571d11547abbe442d9bff7f4522cd99913a5a2201916618484403e2f4773c9"
         service_account = "ci-job"
         automount_service_account_token = false
         privileged = false
@@ -1130,7 +1130,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: build-report
       annotations:
-        checksum/configmap: 705ca6ce90edf852aa0c0173158196e71c49650cf7be2efe2aef620f3ea22c86
+        checksum/configmap: ea55379bce4218b55a5ca48adecd01e2bb451401917844045285230ba645b69e
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,build-report"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-build-report/versions/1"
@@ -1147,7 +1147,7 @@ spec:
       serviceAccountName: "gitlab-runner-build-report"
       containers:
         - name: gitlab-runner-build-report
-          image: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:9cf04e45e5a233a3e00713d9234a5723429a4c4a447df4b8cad326cb8ef7983b
+          image: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:eaafed2e69ef56cfc0746f1a6cf55745b94992ab9ebb76286d2f29d9019f0a13
           imagePullPolicy: "IfNotPresent"
           securityContext:
             allowPrivilegeEscalation: false
@@ -1467,7 +1467,7 @@ data:
       [runners.kubernetes]
         namespace = "ci"
         image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673d6cd159a94aa5c42ff3aa09bf9fb683a733d810ae15c7b0"
-        helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:781927eb2dddcd0e207e9f9bb3f005af6fc85c3dc9946a0cb37b3ac1f5fd40a0"
+        helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:88571d11547abbe442d9bff7f4522cd99913a5a2201916618484403e2f4773c9"
         service_account = "ci-job"
         automount_service_account_token = false
         privileged = false
@@ -1665,7 +1665,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: build
       annotations:
-        checksum/configmap: b0538256beaad354d543810372211cbfdd308cbb18b2bdd24cba834393925b84
+        checksum/configmap: 9cb687b6d91186a44daae99b11e08cf58874725d49bcf8022b9f9b3bb241a0bf
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,build"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-build/versions/1"
@@ -1682,7 +1682,7 @@ spec:
       serviceAccountName: "gitlab-runner-build"
       containers:
         - name: gitlab-runner-build
-          image: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:9cf04e45e5a233a3e00713d9234a5723429a4c4a447df4b8cad326cb8ef7983b
+          image: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:eaafed2e69ef56cfc0746f1a6cf55745b94992ab9ebb76286d2f29d9019f0a13
           imagePullPolicy: "IfNotPresent"
           securityContext:
             allowPrivilegeEscalation: false
@@ -2002,7 +2002,7 @@ data:
       [runners.kubernetes]
         namespace = "ci"
         image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673d6cd159a94aa5c42ff3aa09bf9fb683a733d810ae15c7b0"
-        helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:781927eb2dddcd0e207e9f9bb3f005af6fc85c3dc9946a0cb37b3ac1f5fd40a0"
+        helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:88571d11547abbe442d9bff7f4522cd99913a5a2201916618484403e2f4773c9"
         service_account = "ci-job"
         automount_service_account_token = false
         privileged = false
@@ -2209,7 +2209,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: control
       annotations:
-        checksum/configmap: 09af33b849190f075609a197722b00e29ce3ef8e32afd6ba5796e72f958f6b0a
+        checksum/configmap: ad12df203cb57a0792890937b217f0df19d371f0c79f0c98cc35c897e88a3ae3
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,control"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-control/versions/1"
@@ -2226,7 +2226,7 @@ spec:
       serviceAccountName: "gitlab-runner-control"
       containers:
         - name: gitlab-runner-control
-          image: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:9cf04e45e5a233a3e00713d9234a5723429a4c4a447df4b8cad326cb8ef7983b
+          image: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:eaafed2e69ef56cfc0746f1a6cf55745b94992ab9ebb76286d2f29d9019f0a13
           imagePullPolicy: "IfNotPresent"
           securityContext:
             allowPrivilegeEscalation: false
@@ -2546,7 +2546,7 @@ data:
       [runners.kubernetes]
         namespace = "ci"
         image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673d6cd159a94aa5c42ff3aa09bf9fb683a733d810ae15c7b0"
-        helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:781927eb2dddcd0e207e9f9bb3f005af6fc85c3dc9946a0cb37b3ac1f5fd40a0"
+        helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:88571d11547abbe442d9bff7f4522cd99913a5a2201916618484403e2f4773c9"
         service_account = "ci-job"
         automount_service_account_token = false
         privileged = false
@@ -2753,7 +2753,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: infra
       annotations:
-        checksum/configmap: 54dab4636a1e9ddd9a044af2e3cc81110d3329cd1e1cef225454e0f13da0411e
+        checksum/configmap: a5ba19ed0b5b1cb4b38d96e1b5924d93adc8ae68ed6fb9bc5f148ccc94cf82ee
         tacplus.dev/runner-protected: "true"
         tacplus.dev/runner-tags: "cloud,cluster,deploy"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-infra/versions/1"
@@ -2770,7 +2770,7 @@ spec:
       serviceAccountName: "gitlab-runner-infra"
       containers:
         - name: gitlab-runner-infra
-          image: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:9cf04e45e5a233a3e00713d9234a5723429a4c4a447df4b8cad326cb8ef7983b
+          image: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:eaafed2e69ef56cfc0746f1a6cf55745b94992ab9ebb76286d2f29d9019f0a13
           imagePullPolicy: "IfNotPresent"
           securityContext:
             allowPrivilegeEscalation: false
@@ -3090,7 +3090,7 @@ data:
       [runners.kubernetes]
         namespace = "ci"
         image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673d6cd159a94aa5c42ff3aa09bf9fb683a733d810ae15c7b0"
-        helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:781927eb2dddcd0e207e9f9bb3f005af6fc85c3dc9946a0cb37b3ac1f5fd40a0"
+        helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:88571d11547abbe442d9bff7f4522cd99913a5a2201916618484403e2f4773c9"
         service_account = "ci-job"
         automount_service_account_token = false
         privileged = false
@@ -3285,7 +3285,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: kick
       annotations:
-        checksum/configmap: 8326681bfdd04843ebe473b04f2d1d60acba983979923a4ef21ff496fa582cd1
+        checksum/configmap: bb222590e67043b7167fb369c5e354158d5bf00625819eaf1a8c41d7dc2212b7
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,kick"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-kick/versions/1"
@@ -3302,7 +3302,7 @@ spec:
       serviceAccountName: "gitlab-runner-kick"
       containers:
         - name: gitlab-runner-kick
-          image: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:9cf04e45e5a233a3e00713d9234a5723429a4c4a447df4b8cad326cb8ef7983b
+          image: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:eaafed2e69ef56cfc0746f1a6cf55745b94992ab9ebb76286d2f29d9019f0a13
           imagePullPolicy: "IfNotPresent"
           securityContext:
             allowPrivilegeEscalation: false
@@ -3622,7 +3622,7 @@ data:
       [runners.kubernetes]
         namespace = "ci"
         image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673d6cd159a94aa5c42ff3aa09bf9fb683a733d810ae15c7b0"
-        helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:781927eb2dddcd0e207e9f9bb3f005af6fc85c3dc9946a0cb37b3ac1f5fd40a0"
+        helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:88571d11547abbe442d9bff7f4522cd99913a5a2201916618484403e2f4773c9"
         service_account = "ci-job"
         automount_service_account_token = false
         privileged = false
@@ -3827,7 +3827,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: manager
       annotations:
-        checksum/configmap: 093b0b9ca1dab41b7dd0ac085f11b309f4e042922c2cafdd3fb6bfd566b3b16e
+        checksum/configmap: 70c3a14132b21ace5016b32c88329db9b21e598695c7cedb2cb128ad0d71142c
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,manager"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-manager/versions/1"
@@ -3844,7 +3844,7 @@ spec:
       serviceAccountName: "gitlab-runner-manager"
       containers:
         - name: gitlab-runner-manager
-          image: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:9cf04e45e5a233a3e00713d9234a5723429a4c4a447df4b8cad326cb8ef7983b
+          image: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:eaafed2e69ef56cfc0746f1a6cf55745b94992ab9ebb76286d2f29d9019f0a13
           imagePullPolicy: "IfNotPresent"
           securityContext:
             allowPrivilegeEscalation: false
@@ -4164,7 +4164,7 @@ data:
       [runners.kubernetes]
         namespace = "ci"
         image = "us-central1-docker.pkg.dev/tacplus-dev/ghcr/tacplus-dev/tacplus/build:20261129-d295f75@sha256:c48d0a8053f354673d6cd159a94aa5c42ff3aa09bf9fb683a733d810ae15c7b0"
-        helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:781927eb2dddcd0e207e9f9bb3f005af6fc85c3dc9946a0cb37b3ac1f5fd40a0"
+        helper_image = "us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner-helper:v19.6.0@sha256:88571d11547abbe442d9bff7f4522cd99913a5a2201916618484403e2f4773c9"
         service_account = "ci-job"
         automount_service_account_token = false
         privileged = false
@@ -4362,7 +4362,7 @@ spec:
         heritage: "Helm"
         tacplus.dev/ci-runner: nightly
       annotations:
-        checksum/configmap: 9f8c8fa36bb382bdb172ad0e6064269812d46fedac2240e9cde43a419acb60cc
+        checksum/configmap: 0f4927253ad8479eca744b8793145beda6edbfb8bcbd7f28ae3a1cd3e7a3edc8
         tacplus.dev/runner-protected: "false"
         tacplus.dev/runner-tags: "arm64,build-nightly"
         tacplus.dev/runner-token: "projects/tacplus-dev/secrets/gitlab-runner-nightly/versions/1"
@@ -4379,7 +4379,7 @@ spec:
       serviceAccountName: "gitlab-runner-nightly"
       containers:
         - name: gitlab-runner-nightly
-          image: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:9cf04e45e5a233a3e00713d9234a5723429a4c4a447df4b8cad326cb8ef7983b
+          image: us-central1-docker.pkg.dev/tacplus-dev/ci-images/gitlab-runner:alpine-v19.6.0@sha256:eaafed2e69ef56cfc0746f1a6cf55745b94992ab9ebb76286d2f29d9019f0a13
           imagePullPolicy: "IfNotPresent"
           securityContext:
             allowPrivilegeEscalation: false

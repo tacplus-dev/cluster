@@ -46,9 +46,9 @@ go_version=go1.27.4
 deps=(golang.org/x/net@v0.62.0 github.com/klauspost/compress@v1.20.2 github.com/go-jose/go-jose/v4@v4.1.6)
 # Alpine's static apk, run on this machine (linux/amd64 or linux/arm64), from the same release as the images.
 alpine=https://dl-cdn.alpinelinux.org/alpine/v3.24
-apk_tools=3.0.9-r0
-apk_tools_sha256_x86_64=0a1a0682375f66a83b7b903f6e4638ccfe312547d50d336b5f2be9fc391281be
-apk_tools_sha256_aarch64=1f4c822fd14e8eb51ba27e17d5a1649aef33c91611c77eddeb318e8f2cb57fb1
+apk_tools=3.0.12-r0
+apk_tools_sha256_x86_64=a29b3998d0c6e12203ec3dcb77c7341560ba378395c8d7b109273bd11a9d3ade
+apk_tools_sha256_aarch64=b813c58b7f755e2eee13fd8442a15d188ae6e012250bfc756aec3edd1ea233b8
 
 mode=build if_changed= base=
 case ${1:-} in
