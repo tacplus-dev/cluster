@@ -450,8 +450,10 @@ the looper then marks it `promoted` or `declined` here with the date.
   settings.xml), a job's `mvn -s` of its own, a Dockerfile's `RUN go`/`RUN mvn` under BuildKit (as for cargo, above),
   and `sum.golang.org`'s lookups (small: hashes, not modules). Links: #87, tacplus-dev/cloud#134.
 - **The build image's npm tar and .NET findings, and the residual tooling findings** (2026-12-11, cloud#134):
-  build 2.6 rebuild `20261209-046d63f` still fails on 23 shipped HIGH/CRITICAL findings with a fix. Of these,
-  22 are in npm's bundled tar 7.5.22 at `usr/local/lib/node_modules/npm/node_modules/tar`. tacplus-dev/tacplus
+  build 2.6 rebuild `20261211-5dc9ae7` (the pin since its tacplus#1262 backport: tar 7.5.24, .NET without
+  dotnet-user-jwts) still fails on 21 shipped HIGH/CRITICAL findings with a fix, all in tar 7.5.24 and fixed only in
+  tar 8; `20261209-046d63f` failed on 23. Of those 23,
+  22 were in npm's bundled tar 7.5.22 at `usr/local/lib/node_modules/npm/node_modules/tar`. tacplus-dev/tacplus
   can override that copy to >= 8.0.2 in its build image, or take an npm release that ships the fix. npm 12.2.3
   still depends on tar ^7.5.22, and builds 2.7, 2.8 and 20261211-b087e16 still ship npm 11.21.1.
   CVE-2026-128145 is in .NET SDK 10.0.405's dotnet-user-jwts. Take the next SDK servicing release with

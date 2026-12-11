@@ -26,8 +26,8 @@
 # GitLab Runner's runner and helper images are our build since #21 (ci/runner-images.sh). Trivy finds nothing
 # in either image after the rebuild with go1.27.5 and x/net v0.64.0 (45e52a9).
 #
-# The CI image is build:2.6's rebuild 20261209-046d63f (cloud#134). Its 23 HIGH/CRITICAL findings with a fix
-# (22 in npm's bundled tar, one in .NET's Microsoft.Bcl.Cryptography) fail the job because gitlab-runner/pin.yaml
+# The CI image is build:2.6's rebuild 20261211-5dc9ae7 (cloud#134). Its 21 HIGH/CRITICAL findings with a fix
+# (all in npm's bundled tar 7.5.24, each fixed only in tar 8, which npm does not accept yet) fail the job because gitlab-runner/pin.yaml
 # also pins it as the shipped job: image. No entry for them. They await tacplus' image fix or Jody's decision.
 #
 # Trivy's config checks (looper-scan's nightly, on the tree): KSV-0109 is a false positive on GitLab Runner chart

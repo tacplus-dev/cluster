@@ -1,5 +1,5 @@
 # The build image of tacplus-dev/cluster, by digest (#14; looper#71): tacplus build 2.6 at its rebuild
-# 20261209-046d63f (cloud#134; 20261129-d295f75 since #76, 20261128-336b3fa since #71,
+# 20261211-5dc9ae7 (cloud#134; 20261209-046d63f since 80812a8, 20261129-d295f75 since #76, 20261128-336b3fa since #71,
 # 20261128-7319ce5 since #69, 20261126-57a6521 since #66:
 # 20261123-57a6521, the pin since #54, has libzstd's CVE-2026-124851), by that rebuild's dated tag, which names
 # only this digest: the image the CI jobs run (ci/gitlab-project.gitlab-ci.yml's default.image, build:2.6, the
@@ -9,5 +9,6 @@
 # project, so it has no tacplus.lock; the build pipeline reads this pin the way it reads one. Moved with
 # pin.yaml's job:, never alone (tests/ci_test.sh): a new digest is a change like any other, landed on the full
 # gates. 20261129-d295f75 had 184 HIGH/CRITICAL Debian/.NET findings with a fix, all absent from 046d63f
-# (Trivy, linux/arm64, 2026-12-11).
-build_image: ghcr.io/tacplus-dev/tacplus/build:20261209-046d63f@sha256:330fb14188dc412c538edfa579271067eaf43cc8e181ebe43bd73d1c7fec53ce
+# (Trivy, linux/arm64, 2026-12-11); 5dc9ae7 (release/2.6's backport of npm's bundled tar 7.5.24 and .NET SDK
+# 10.0.405 without dotnet-user-jwts, tacplus#1262) clears two more of 046d63f's 23 (CVE-2026-128145, CVE-2026-140242).
+build_image: ghcr.io/tacplus-dev/tacplus/build:20261211-5dc9ae7@sha256:038c36ec8f745959d94f645fe07395e27e1111624c3f1050a45844aa2341127c

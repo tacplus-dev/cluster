@@ -4,7 +4,7 @@ Overwritten to stay current (loopers and agents). Last updated: 2026-12-11 by pr
 
 - **Version / line:** unreleased (main); no tacplus floor (shell and yq, no tacplus build). CI image
   `ghcr.io/tacplus-dev/tacplus/build:2.6` (#12; tacplus' latest line); `build.lock` and `gitlab-runner/pin.yaml`'s
-  `job:` pin its rebuild 20261209-046d63f by that dated tag (cloud#134; 20261129-d295f75 since #76, 20261128-336b3fa since #71, 20261128-7319ce5 since #69, 20261126-57a6521 since #66), never the moving `build:2.6` (#54).
+  `job:` pin its rebuild 20261211-5dc9ae7 by that dated tag (cloud#134; 20261209-046d63f since 80812a8, 20261129-d295f75 since #76, 20261128-336b3fa since #71, 20261128-7319ce5 since #69, 20261126-57a6521 since #66), never the moving `build:2.6` (#54).
   The runners run `job:` through tacplus-dev/cloud's pull-through cache of ghcr.io (#81, cloud#134: `pin.yaml`'s
   `ghcr_cache`, `us-central1-docker.pkg.dev/tacplus-dev/ghcr/<path>@<digest>`), never through the Cloud NAT; and
   since #88 so do the images the pipelines name themselves (`image:`, `services:`): the MutatingAdmissionPolicy
@@ -162,12 +162,11 @@ root without a writable emptyDir where GitLab Runner writes); a way back with no
   the proof tacplus-dev/cloud#30 waits on to revoke the app's old key), after setting `GCP_WIF_PROVIDER` to `dev`'s provider (README, What the
   hub does, the move from `tacplus` to `dev`). The cluster-scoped objects a fleet's chart needs have no
   general place in the render yet; kernel's TokenReview right (#67) is the one it has.
-- **Known vulnerabilities:** the 2026-12-11 local security run still fails on 23 shipped HIGH/CRITICAL findings
-  with a fix in the `job:` image (build 2.6 rebuild `20261209-046d63f`, down from 207 on main at `45e52a9`).
-  npm's bundled tar 7.5.22 accounts for 22 (CVE-2026-140118 through CVE-2026-140252, fixed in 7.5.24, 8.0.0
-  or 8.0.2 depending on the CVE). The other is CVE-2026-128145 in Microsoft.Bcl.Cryptography 10.0.2 in the
-  .NET SDK 10.0.405's dotnet-user-jwts. The CI image reports the same
-  23 as tooling. The shipped findings await a fix in tacplus' build image or Jody's decision (PROPOSALS.md, cloud#134).
+- **Known vulnerabilities:** the 2026-12-11 local security run still fails on 21 shipped HIGH/CRITICAL findings
+  with a fix in the `job:` image (build 2.6 rebuild `20261211-5dc9ae7`, down from 23 on `20261209-046d63f` and
+  207 on main at `45e52a9`). All 21 are npm's bundled tar 7.5.24 (CVE-2026-140118 through CVE-2026-140252),
+  each fixed only in tar 8.0.0 or 8.0.2, which no npm release accepts yet. The CI image reports the same
+  21 as tooling. The shipped findings await a fix in tacplus' build image or Jody's decision (PROPOSALS.md, cloud#134).
   All 20 tool and image exceptions expired on 2026-12-04 or 2026-12-08 and were removed without renewal.
   gke-gcloud-auth-plugin 0.5.22 (Cloud SDK 595.0.0) fixed three, and otel v1.47.0 fixed one each in osv-scanner
   v2.7.1 and trivy v0.77.0. The runner and helper rebuild cleared ci-images' GO-2026-5932. Trivy finds nothing in either image.
