@@ -5,39 +5,30 @@
 # looper-scan reads (tacplus-dev/looper#49: exactly id, reason, decided_by and expires, YYYY-MM-DD; and where,
 # tacplus-dev/looper#182: a path or a path glob, matched against the finding's where without its line, or the place in
 # its parentheses: a binary's name, an image). The security job (ci/security.sh) enforces it: an expired entry fails
-# the pipeline, even one that accepts only CI tooling's findings, which never fail it themselves (#55). Every entry has a where (#45): one per binary, image or file its reason names, never rule-wide. Found by `govulncheck -mode=binary` (symbols
-# present) in the pinned tools of ci/tools.sh, each at its latest upstream release (kubectl: the latest of the
-# cluster's minor), none with the fixed version; everything else the first run found is fixed there (the Go tools
-# built with the pinned toolchain, kubectl and the GKE auth plugin pinned rather than the CI image's). Track and
-# bump: move each pin to the first release with the fix and remove its entries. The binaries, by pin:
+# the pipeline, even one that accepts only CI tooling's findings, which never fail it themselves (#55). Every entry has a where (#45),
+# one per binary, image or file its reason names.
 #
-#   kubectl v1.34.13                GO-2026-5158 6603 6610 6611 6612 6617 6629 6860 6866, 6859 (go1.26.10, #21);
-#                                   5026 6974 6975 (#56)
-#   gke-gcloud-auth-plugin 0.5.21   GO-2026-6860 6866, 6859 (go1.27.3, #21)
-#   osv-scanner v2.7.0, trivy v0.76.2   GO-2026-6974 (otel v1.45.0, v1.46.0; #56)
+# The 20 tool and image entries expired on 2026-12-04 and 2026-12-08. All were removed on 2026-12-11 (cloud#134),
+# none renewed. gke-gcloud-auth-plugin 0.5.22 fixes GO-2026-6860, GO-2026-6866 and CVE-2026-97054. otel v1.47.0
+# fixes GO-2026-6974 in osv-scanner and trivy. The runner rebuild cleared ci-images' GO-2026-5932.
+# The policy reports kubectl v1.34.13's 13 formerly excepted findings as CI tooling (#55). The build image's GO-2026-5932
+# in docker-buildx has UNKNOWN severity. Neither fails the job. Both are in PROPOSALS.md for Jody.
 #
 # CI-only tooling's findings do not block (tacplus-dev/roadmap decisions/security-gates-ship-only-2026-11-23.md):
 # since #55 (tacplus-dev/looper#225) the security job reports them only; before it, each with no fixed release got
 # an entry for its binary alone, 14 days, naming the release it waits on (#56).
 #
-# The Go tools built here from source are built with the fixed modules instead (ci/tools.sh; #10, the policy of
-# tacplus-dev/cloud#24): gitleaks v8.30.1 with klauspost/compress v1.20.2, andybalholm/brotli v1.2.7 and
-# ulikunitz/xz v0.5.15, osv-scanner v2.7.0, crane v0.22.1 and trivy v0.76.2 (x/net v0.62.0 its own) with compress
-# v1.20.2 (#23), so none of them needs an entry but otel's (#56, above). And all of them, trivy too since #21, with go1.27.4, so that
-# GO-2026-6859 (net/http) is not theirs.
+# ci/tools.sh builds the Go tools with go1.27.5 and fixed modules (tacplus-dev/cloud#24, #10, #23).
+# gitleaks v8.30.1 uses klauspost/compress v1.20.2, andybalholm/brotli v1.2.7 and ulikunitz/xz v0.5.15.
+# crane v0.22.1 uses compress v1.20.2. osv-scanner v2.7.1 is built with otel v1.47.0. trivy v0.77.0
+# ships otel v1.47.0 and needs no module override.
 #
-# GitLab Runner's runner and helper images are our build since #21 (ci/runner-images.sh: go1.27.4, x/net v0.62.0,
-# go-jose v4.1.6, on alpine:3.24 with git 2.54.1-r0, libexpat 2.11.0-r0, miniperl 5.42.3-r0, openssh 10.3_p1-r2; no
-# docker-machine), so #9's, #11's, #15's and #21's entries for upstream's images are gone. Trivy finds one thing
-# in them: GO-2026-5932 (x/crypto v0.58.0, openpgp, no fixed release), in its entry.
+# GitLab Runner's runner and helper images are our build since #21 (ci/runner-images.sh). Trivy finds nothing
+# in either image after the rebuild with go1.27.5 and x/net v0.64.0 (45e52a9).
 #
-# The CI image's gh (ghcr.io/tacplus-dev/tacplus/build:2.6, also gitlab-runner/pin.yaml's job:, #12) is built with
-# x/net v0.62.0 since build 2.6.3 (tacplus-dev/tacplus#350), so #15's CVE-2026-78661 entry is gone (#32). Build
-# 2.6's rebuild 20261123-ef62327 (#48), on current Debian 13 (trixie-security), has the fix of every HIGH Debian
-# finding of 2.6.13 (krb5, linux-libc-dev, ...) and no containerd finding in docker-buildx, so the CI image's
-# CVE-2026-95839 entry is gone too. Its rebuild 20261123-57a6521 (#54), with the docker CLI on go1.27.4
-# (tacplus-dev/tacplus#901), had libzstd's CVE-2026-124851 (HIGH, fixed); its rebuild 20261126-57a6521 (#66, the pin
-# since) has no HIGH or CRITICAL finding with a fixed version (Trivy, linux/arm64, 2026-11-27): no entry for it.
+# The CI image is build:2.6's rebuild 20261209-046d63f (cloud#134). Its 23 HIGH/CRITICAL findings with a fix
+# (22 in npm's bundled tar, one in .NET's Microsoft.Bcl.Cryptography) fail the job because gitlab-runner/pin.yaml
+# also pins it as the shipped job: image. No entry for them. They await tacplus' image fix or Jody's decision.
 #
 # Trivy's config checks (looper-scan's nightly, on the tree): KSV-0109 is a false positive on GitLab Runner chart
 # 0.94.3's entrypoint ConfigMap, which names the secret files it reads and holds no secret (#30); its two KSV-01010
@@ -47,106 +38,6 @@
 # any other file is a new decision: its own entry. The MEDIUM KSV-0048, KSV-0049 and KSV-0113 on the same Roles are in
 # security-baseline.json.
 exceptions:
-  - id: GO-2026-5158
-    reason: "otel baggage header length (kubectl v1.34.13, otel v1.41.0): kubectl takes no baggage header from anyone but the cluster's API server, over TLS. Fixed in otel v1.42.0; no kubectl 1.34 release with it yet."
-    decided_by: "jodydadescott (tacplus-dev/cluster#5, 2026-11-04); scoped: #45"
-    expires: 2026-12-04
-    where: "kubectl"
-  - id: GO-2026-5932
-    reason: "x/crypto/openpgp, unmaintained (gitlab-runner and gitlab-runner-helper 19.6.0, our build, x/crypto v0.58.0, #21, #52; Trivy's match in the CI image's gh and docker-buildx, v0.58.0; trivy's own since v0.76.2 at module level only, #23): the runner and the helper call no openpgp code, and no job here has gh or buildx read an OpenPGP key or message from outside. No fixed release (x/crypto has only a pseudo-version past it), as tacplus handles it."
-    decided_by: "jodydadescott (tacplus-dev/cluster#5, 2026-11-04; the runner images: hub, tacplus-dev/cluster#21, 2026-11-12); scoped: #45"
-    expires: 2026-12-04
-    where: "us-central1-docker.pkg.dev/tacplus-dev/ci-images/**"
-  - id: GO-2026-5932
-    reason: "x/crypto/openpgp, unmaintained (gitlab-runner and gitlab-runner-helper 19.6.0, our build, x/crypto v0.58.0, #21, #52; Trivy's match in the CI image's gh and docker-buildx, v0.58.0; trivy's own since v0.76.2 at module level only, #23): the runner and the helper call no openpgp code, and no job here has gh or buildx read an OpenPGP key or message from outside. No fixed release (x/crypto has only a pseudo-version past it), as tacplus handles it."
-    decided_by: "jodydadescott (tacplus-dev/cluster#5, 2026-11-04; the runner images: hub, tacplus-dev/cluster#21, 2026-11-12); scoped: #45"
-    expires: 2026-12-04
-    where: "ghcr.io/tacplus-dev/tacplus/build:**"
-  - id: GO-2026-6603
-    reason: "x/net HTTP/2 server, Trailer headers (kubectl v1.34.13, x/net v0.56.0): kubectl runs no HTTP/2 server here (no kubectl proxy); it is a client of the cluster's API server only. Fixed in x/net v0.60.0; no kubectl 1.34 release with it yet."
-    decided_by: "jodydadescott (tacplus-dev/cluster#5, 2026-11-04); scoped: #45"
-    expires: 2026-12-04
-    where: "kubectl"
-  - id: GO-2026-6610
-    reason: "x/net HTTP/2 transport, malformed framing headers (kubectl v1.34.13, x/net v0.56.0): kubectl's only peer is the cluster's API server, over TLS. Fixed in x/net v0.60.0; no kubectl 1.34 release with it yet."
-    decided_by: "jodydadescott (tacplus-dev/cluster#5, 2026-11-04); scoped: #45"
-    expires: 2026-12-04
-    where: "kubectl"
-  - id: GO-2026-6611
-    reason: "x/net HTTP/2 transport, CPU on repeated window changes (kubectl v1.34.13, x/net v0.56.0): kubectl's only peer is the cluster's API server, over TLS. Fixed in x/net v0.60.0; no kubectl 1.34 release with it yet."
-    decided_by: "jodydadescott (tacplus-dev/cluster#5, 2026-11-04); scoped: #45"
-    expires: 2026-12-04
-    where: "kubectl"
-  - id: GO-2026-6612
-    reason: "x/net HTTP/2 server streams, flow control refund (kubectl v1.34.13, x/net v0.56.0): kubectl runs no HTTP/2 server here. Fixed in x/net v0.60.0; no kubectl 1.34 release with it yet."
-    decided_by: "jodydadescott (tacplus-dev/cluster#5, 2026-11-04); scoped: #45"
-    expires: 2026-12-04
-    where: "kubectl"
-  - id: GO-2026-6617
-    reason: "x/net HTTP/2 server, HPACK encoder race (kubectl v1.34.13, x/net v0.56.0): kubectl runs no HTTP/2 server here. Fixed in x/net v0.60.0; no kubectl 1.34 release with it yet."
-    decided_by: "jodydadescott (tacplus-dev/cluster#5, 2026-11-04); scoped: #45"
-    expires: 2026-12-04
-    where: "kubectl"
-  - id: GO-2026-6629
-    reason: "x/text precis panic on crafted input (kubectl v1.34.13, x/text v0.39.0): kubectl's input is this repository's render and the cluster's API server. Fixed in x/text v0.41.0; no kubectl 1.34 release with it yet."
-    decided_by: "jodydadescott (tacplus-dev/cluster#5, 2026-11-04); scoped: #45"
-    expires: 2026-12-04
-    where: "kubectl"
-  - id: GO-2026-6860
-    reason: "x/net/html quadratic text coalescing (kubectl v1.34.13 x/net v0.56.0, gke-gcloud-auth-plugin 0.5.21 v0.61.0): neither parses HTML from outside here; their peers are the cluster and Google's token endpoints. Fixed in x/net v0.62.0; no release of either with it yet."
-    decided_by: "jodydadescott (tacplus-dev/cluster#5, 2026-11-04); scoped: #45"
-    expires: 2026-12-04
-    where: "kubectl"
-  - id: GO-2026-6860
-    reason: "x/net/html quadratic text coalescing (kubectl v1.34.13 x/net v0.56.0, gke-gcloud-auth-plugin 0.5.21 v0.61.0): neither parses HTML from outside here; their peers are the cluster and Google's token endpoints. Fixed in x/net v0.62.0; no release of either with it yet."
-    decided_by: "jodydadescott (tacplus-dev/cluster#5, 2026-11-04); scoped: #45"
-    expires: 2026-12-04
-    where: "gke-gcloud-auth-plugin"
-  - id: GO-2026-6866
-    reason: "x/net/html raw text rendering (kubectl v1.34.13, gke-gcloud-auth-plugin 0.5.21): neither renders HTML here. Fixed in x/net v0.62.0; no release of either with it yet."
-    decided_by: "jodydadescott (tacplus-dev/cluster#5, 2026-11-04); scoped: #45"
-    expires: 2026-12-04
-    where: "kubectl"
-  - id: GO-2026-6866
-    reason: "x/net/html raw text rendering (kubectl v1.34.13, gke-gcloud-auth-plugin 0.5.21): neither renders HTML here. Fixed in x/net v0.62.0; no release of either with it yet."
-    decided_by: "jodydadescott (tacplus-dev/cluster#5, 2026-11-04); scoped: #45"
-    expires: 2026-12-04
-    where: "gke-gcloud-auth-plugin"
-  - id: CVE-2026-97054
-    reason: "GO-2026-6859, an HTTP/1 server crash in net/http (gke-gcloud-auth-plugin 0.5.21, go1.27.3; kubectl v1.34.13, go1.26.10; fixed in go1.26.11 and go1.27.4): kubectl and its auth plugin serve no HTTP, and nothing untrusted reaches them; no kubectl 1.34 or plugin release has the fix yet. The tools built here, and GitLab Runner's runner and helper since #21, are built with go1.27.4 (ci/tools.sh, ci/runner-images.sh); the hub's interim for upstream's runner images ended with them."
-    decided_by: "jodydadescott (hub, tacplus-dev/cluster#21, 2026-11-12; kubectl and its plugin as #5 decided their other findings: no release of the tool with the fix); scoped: #45; renewed 14 days, CI tooling (tacplus-dev/roadmap decisions/security-gates-ship-only-2026-11-23.md, #56): still no kubectl 1.34 release past v1.34.13, no plugin past 0.5.21 (Cloud SDK 594.0.1)"
-    expires: 2026-12-08
-    where: "kubectl"
-  - id: CVE-2026-97054
-    reason: "GO-2026-6859, an HTTP/1 server crash in net/http (gke-gcloud-auth-plugin 0.5.21, go1.27.3; kubectl v1.34.13, go1.26.10; fixed in go1.26.11 and go1.27.4): kubectl and its auth plugin serve no HTTP, and nothing untrusted reaches them; no kubectl 1.34 or plugin release has the fix yet. The tools built here, and GitLab Runner's runner and helper since #21, are built with go1.27.4 (ci/tools.sh, ci/runner-images.sh); the hub's interim for upstream's runner images ended with them."
-    decided_by: "jodydadescott (hub, tacplus-dev/cluster#21, 2026-11-12; kubectl and its plugin as #5 decided their other findings: no release of the tool with the fix); scoped: #45; renewed 14 days, CI tooling (tacplus-dev/roadmap decisions/security-gates-ship-only-2026-11-23.md, #56): still no kubectl 1.34 release past v1.34.13, no plugin past 0.5.21 (Cloud SDK 594.0.1)"
-    expires: 2026-12-08
-    where: "gke-gcloud-auth-plugin"
-  - id: GO-2026-5026
-    reason: "x/net/idna accepts ASCII-only Punycode labels (kubectl v1.34.13, x/net v0.56.0; CI tooling only, never deployed): kubectl resolves no host name but the cluster's API server endpoint, from its kubeconfig. Fixed in x/net v0.57.0; waits on a kubectl 1.34 release past v1.34.13 with it."
-    decided_by: "jodydadescott (tacplus-dev/cluster#56, 2026-11-24: CI-tooling findings do not block, tacplus-dev/roadmap decisions/security-gates-ship-only-2026-11-23.md)"
-    expires: 2026-12-08
-    where: "kubectl"
-  - id: GO-2026-6974
-    reason: "otel AttributeValueLengthLimit bypass via U+FFFD runes (kubectl v1.34.13, otel v1.41.0; CI tooling only, never deployed): kubectl takes no baggage header from anyone but the cluster's API server, over TLS, and exports no traces, so no span attribute leaves it. Fixed in otel v1.47.0; waits on a kubectl 1.34 release past v1.34.13 with it."
-    decided_by: "jodydadescott (tacplus-dev/cluster#56, 2026-11-24: CI-tooling findings do not block, tacplus-dev/roadmap decisions/security-gates-ship-only-2026-11-23.md)"
-    expires: 2026-12-08
-    where: "kubectl"
-  - id: GO-2026-6974
-    reason: "otel AttributeValueLengthLimit bypass via U+FFFD runes (osv-scanner v2.7.0, otel v1.45.0; CI tooling only, never deployed): osv-scanner exports no traces here and its peers are osv.dev and the Go module proxy, so no span attribute leaves it. Fixed in otel v1.47.0; waits on an osv-scanner release built with it (v2.7.1, the latest, still has v1.45.0)."
-    decided_by: "jodydadescott (tacplus-dev/cluster#56, 2026-11-24: CI-tooling findings do not block, tacplus-dev/roadmap decisions/security-gates-ship-only-2026-11-23.md)"
-    expires: 2026-12-08
-    where: "osv-scanner"
-  - id: GO-2026-6974
-    reason: "otel AttributeValueLengthLimit bypass via U+FFFD runes (trivy v0.76.2, otel v1.46.0; CI tooling only, never deployed): trivy exports no traces here and runs no server; its peers are its database's registry and the images it scans, so no span attribute leaves it. Fixed in otel v1.47.0; waits on a trivy release built with it (v0.76.2, the latest, has v1.46.0)."
-    decided_by: "jodydadescott (tacplus-dev/cluster#56, 2026-11-24: CI-tooling findings do not block, tacplus-dev/roadmap decisions/security-gates-ship-only-2026-11-23.md)"
-    expires: 2026-12-08
-    where: "trivy"
-  - id: GO-2026-6975
-    reason: "otel W3C baggage parsing, memory amplification (kubectl v1.34.13, otel v1.41.0; CI tooling only, never deployed): kubectl takes no baggage header from anyone but the cluster's API server, over TLS, and exports no traces, so no baggage header from outside reaches it. Fixed in otel v1.47.0; waits on a kubectl 1.34 release past v1.34.13 with it."
-    decided_by: "jodydadescott (tacplus-dev/cluster#56, 2026-11-24: CI-tooling findings do not block, tacplus-dev/roadmap decisions/security-gates-ship-only-2026-11-23.md)"
-    expires: 2026-12-08
-    where: "kubectl"
   - id: KSV-0109
     reason: "Trivy's ConfigMap with secrets, a false positive on GitLab Runner chart 0.94.3's entrypoint ConfigMap (gitlab-runner/release/templates/configmap.yaml, rendered in out/20-ci.yaml): its script names the files under /secrets it reads and the variables it exports from them (CI_SERVER_TOKEN, CACHE_S3_SECRET_KEY), and holds no secret; the tokens come from Secret Manager at apply time (ci/runner-tokens.sh) into a Secret projected on /secrets, and gitleaks finds nothing in the tree or its history. Upstream's script, the chart pinned by archive digest: not edited here. Trivy finds it in the render (its fixture, the four runners' ConfigMaps), not in the template: re-check it when the chart is moved. The two KSV-01010 findings on the same script are in security-baseline.json."
     decided_by: "jodydadescott (tacplus-dev/cluster#30, 2026-11-17); scoped: #45"

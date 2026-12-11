@@ -449,6 +449,19 @@ the looper then marks it `promoted` or `declined` here with the date.
   Artifact Registry wagon) would read a fresh token at each fetch. Not covered: Gradle (its own repositories, not
   settings.xml), a job's `mvn -s` of its own, a Dockerfile's `RUN go`/`RUN mvn` under BuildKit (as for cargo, above),
   and `sum.golang.org`'s lookups (small: hashes, not modules). Links: #87, tacplus-dev/cloud#134.
+- **The build image's npm tar and .NET findings, and the residual tooling findings** (2026-12-11, cloud#134):
+  build 2.6 rebuild `20261209-046d63f` still fails on 23 shipped HIGH/CRITICAL findings with a fix. Of these,
+  22 are in npm's bundled tar 7.5.22 at `usr/local/lib/node_modules/npm/node_modules/tar`. tacplus-dev/tacplus
+  can override that copy to >= 8.0.2 in its build image, or take an npm release that ships the fix. npm 12.2.3
+  still depends on tar ^7.5.22, and builds 2.7, 2.8 and 20261211-b087e16 still ship npm 11.21.1.
+  CVE-2026-128145 is in .NET SDK 10.0.405's dotnet-user-jwts. Take the next SDK servicing release with
+  Microsoft.Bcl.Cryptography >= 10.0.16 (11.x fix in 11.0.1). Any other disposition, including an exception,
+  is Jody's decision.
+  kubectl v1.34.13 still has its 13 formerly excepted findings and 1.34 has no newer patch. v1.36.8 has
+  x/net v0.62.0, x/text v0.43.0 and go1.26.11 but still otel v1.41.0 (see “kubectl and the schemas at the
+  cluster's minor, 1.36” above). The build image's docker-buildx still has GO-2026-5932 (UNKNOWN severity,
+  no fixed release). helm and trivy could be built with x/net v0.64.0 for GO-2026-7051 under the cloud#24
+  policy for CI tooling. Links: tacplus-dev/cloud#134.
 
 ## Promoted / declined
 - **CI jobs fetch crates through tacplus-dev's crates.io proxy, falling back to crates.io** (2026-11-30, #83):

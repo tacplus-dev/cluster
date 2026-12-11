@@ -1,10 +1,10 @@
 # State: cluster
 
-Overwritten to stay current (loopers and agents). Last updated: 2026-12-02 by the looper (#83).
+Overwritten to stay current (loopers and agents). Last updated: 2026-12-11 by project cluster-sec-exp (cloud#134).
 
 - **Version / line:** unreleased (main); no tacplus floor (shell and yq, no tacplus build). CI image
   `ghcr.io/tacplus-dev/tacplus/build:2.6` (#12; tacplus' latest line); `build.lock` and `gitlab-runner/pin.yaml`'s
-  `job:` pin its rebuild 20261129-d295f75 by that dated tag (#76; 20261128-336b3fa since #71, 20261128-7319ce5 since #69, 20261126-57a6521 since #66), never the moving `build:2.6` (#54).
+  `job:` pin its rebuild 20261209-046d63f by that dated tag (cloud#134; 20261129-d295f75 since #76, 20261128-336b3fa since #71, 20261128-7319ce5 since #69, 20261126-57a6521 since #66), never the moving `build:2.6` (#54).
   The runners run `job:` through tacplus-dev/cloud's pull-through cache of ghcr.io (#81, cloud#134: `pin.yaml`'s
   `ghcr_cache`, `us-central1-docker.pkg.dev/tacplus-dev/ghcr/<path>@<digest>`), never through the Cloud NAT; and
   since #88 so do the images the pipelines name themselves (`image:`, `services:`): the MutatingAdmissionPolicy
@@ -35,7 +35,7 @@ Overwritten to stay current (loopers and agents). Last updated: 2026-12-02 by th
   and pinned by commit, checksum and image digest, rendered as its image's user 65532:65532 with a 500m CPU limit (#31), bumped by one command (`deploymentproxy/bump.sh <tag>`, #4: the
   pin, the release and the render fixture); `render.sh`; `ci/policy.sh` (no cluster-scoped resource or `*`
   in a deployment's Roles; its one cluster binding kernel's TokenReview right, #67); `ci/tools.sh` pinning every tool by version and SHA-256 (#5: kubectl v1.34.13 and
-  gke-gcloud-auth-plugin 0.5.21 pinned, no longer the CI image's gcloud components); the GitLab jobs `render`, `validate`,
+  gke-gcloud-auth-plugin 0.5.22 pinned, no longer the CI image's gcloud components); the GitLab jobs `render`, `validate`,
   `security` (#5: OSV-Scanner, govulncheck on `bin/`, gitleaks on the tree and history, Trivy on the CI image and,
   #9, on each image the pins deploy by digest for linux/arm64 (GitLab Runner's runner, helper and job, deploymentproxy's);
   #33, Trivy's config checks on the render the tree holds, never the vendored releases;
@@ -162,25 +162,21 @@ root without a writable emptyDir where GitLab Runner writes); a way back with no
   the proof tacplus-dev/cloud#30 waits on to revoke the app's old key), after setting `GCP_WIF_PROVIDER` to `dev`'s provider (README, What the
   hub does, the move from `tacplus` to `dev`). The cluster-scoped objects a fleet's chart needs have no
   general place in the render yet; kernel's TokenReview right (#67) is the one it has.
-- **Known vulnerabilities:** 10 accepted in `security-exceptions.yaml` until 2026-12-04 (#5), none with a fixed
-  release of its tool: kubectl v1.34.13 (x/net, x/text, otel) and gke-gcloud-auth-plugin 0.5.21 (x/net/html), and
-  x/crypto/openpgp (GO-2026-5932) in our runner images. gitleaks, OSV-Scanner, crane and trivy (v0.76.2, x/net v0.62.0
-  its own, #23) are built with the fixed modules instead (`ci/tools.sh`, #10, #23): GO-2026-6865 (compress v1.20.2)
-  and GO-2026-6888 (brotli v1.2.7), and gitleaks' xz (v0.5.15), none accepted.
-  Our runner and helper images (#21): only GO-2026-5932 (x/crypto/openpgp, no fixed release), in its
-  entry; #9's, #11's, #15's and #21's 17 entries for upstream's images are gone. GO-2026-6859
-  (net/http, Trivy's CVE-2026-97054) accepted until 2026-12-08 in kubectl v1.34.13 and gke-gcloud-auth-plugin 0.5.21
-  only, no release of either with the fix (PROPOSALS.md; renewed 14 days, #56). CI-tool findings with no fixed
-  release got 14-day entries for their binary alone (tacplus-dev/roadmap decisions/security-gates-ship-only-2026-11-23.md;
-  #56, until 2026-12-08), kept since #55 made them report-only, though each still fails the job once expired (PROPOSALS.md): GO-2026-6974 (otel/trace, fixed in v1.47.0)
-  in osv-scanner v2.7.0 and trivy v0.76.2, the latest releases still on v1.45.0 and v1.46.0, and in kubectl; GO-2026-5026
-  (x/net idna) and GO-2026-6975 (otel baggage) in kubectl (main's pipeline 3106261843 failed at `security` on them). Every Go tool `ci/tools.sh` builds, Trivy too since #21,
-  is built with go1.27.4. deploymentproxy
-  0.2.2's image (#22): only GO-2026-6859 (Trivy's CVE-2026-97054, its go1.27.3), with no severity, so not failing the
-  policy (2026-11-15). The CI image `build:2.6` (its rebuild 20261129-d295f75 since #76, 20261128-336b3fa since #71, 20261128-7319ce5 since #69, 20261126-57a6521 since #66, by its dated tag (#54), also `gitlab-runner/pin.yaml`'s `job:`, #12): only
-  GO-2026-5932 in its gh and docker-buildx, in its entry, and no HIGH or CRITICAL with a fixed version (Trivy, linux/arm64, 2026-11-27); libzstd's CVE-2026-124851 in 20261123-57a6521 (#54's) went with the move to 20261126-57a6521, with no exception on main (#66); 2.6.13's 159 HIGH Debian findings with a fix (krb5,
-  linux-libc-dev, ...) and docker-buildx's containerd CVE-2026-95839 (its entry gone) went with the move to that rebuild (#48); #15's CVE-2026-78661 entry went when its gh got x/net v0.62.0 (tacplus-dev/tacplus#350, #32); 2.6.10's six linux-libc-dev CVEs went with the move to 2.6.12 (#24), and #16's zlib1g
-  exceptions with 2.6.10, which had the fix. #8's 7 Debian CVEs in `build:2.5` went with the move to 2.6. The job has not run in GitLab yet (no runner).
+- **Known vulnerabilities:** the 2026-12-11 local security run still fails on 23 shipped HIGH/CRITICAL findings
+  with a fix in the `job:` image (build 2.6 rebuild `20261209-046d63f`, down from 207 on main at `45e52a9`).
+  npm's bundled tar 7.5.22 accounts for 22 (CVE-2026-140118 through CVE-2026-140252, fixed in 7.5.24, 8.0.0
+  or 8.0.2 depending on the CVE). The other is CVE-2026-128145 in Microsoft.Bcl.Cryptography 10.0.2 in the
+  .NET SDK 10.0.405's dotnet-user-jwts. The CI image reports the same
+  23 as tooling. The shipped findings await a fix in tacplus' build image or Jody's decision (PROPOSALS.md, cloud#134).
+  All 20 tool and image exceptions expired on 2026-12-04 or 2026-12-08 and were removed without renewal.
+  gke-gcloud-auth-plugin 0.5.22 (Cloud SDK 595.0.0) fixed three, and otel v1.47.0 fixed one each in osv-scanner
+  v2.7.1 and trivy v0.77.0. The runner and helper rebuild cleared ci-images' GO-2026-5932. Trivy finds nothing in either image.
+  The 13 formerly excepted kubectl findings are among the 19 reported for v1.34.13, the last 1.34 patch.
+  The build image still has GO-2026-5932 in docker-buildx alone (UNKNOWN severity, no fixed release).
+  CI tooling is reported, never failing (#55). envtest's kube-apiserver has 66 findings and etcd 87. The auth
+  plugin has six in go1.27.4, fixed in go1.27.5, with no newer plugin. helm and trivy have one each
+  (GO-2026-7051 in x/net/idna, fixed in v0.64.0). Building yq, kubeconform, gitleaks, crane, helm, osv-scanner,
+  govulncheck and trivy with go1.27.5 cleared their standard-library findings.
   Trivy's config checks (looper-scan's nightly, on the tree): KSV-0109 accepted until 2026-12-31 on GitLab Runner chart
   0.94.3's entrypoint ConfigMap, which names the secret files it reads and holds no secret, and its two KSV-01010 in
   `security-baseline.json` (#30); re-check both when the chart moves. KSV-0053 and KSV-0056 accepted until 2026-12-31
